@@ -646,6 +646,67 @@ body[data-view=cards] .fab,body[data-view=story] .fab,body[data-view=settings] .
 .studio .wish-local-options small{line-height:1.5}
 .studio .wish-axes input[type=range]{width:100%}
 .studio .wish-local,.studio .wish-local-options{min-width:0}
+[hidden]{display:none!important}
+.top{z-index:65;isolation:isolate;gap:8px;padding:7px 12px}
+.tabs{justify-content:space-evenly;align-items:center;gap:2px}
+.tabs button{font-size:13px;padding:9px 8px;gap:4px}
+.tabs .ic{flex:none}
+#main{isolation:isolate}
+@media(min-width:821px){
+ .adds .btn{font-size:0;gap:0;width:32px;padding:0}
+ .sync-badge span{display:none}
+ .top .brand{margin:0}
+ .tabs button:not(.on) span{display:inline}
+}
+@media(min-width:821px) and (max-width:1140px){
+ .top{border-radius:22px;flex-wrap:wrap}
+ .top .brand{flex:1}
+ .top .tabs{flex:1 0 100%;order:5}
+ .tabs button{padding:6px 4px;font-size:12px}
+ .adds .btn{width:auto;padding:0 9px;gap:5px;font-size:12px}
+}
+@media(min-width:1380px){.adds .btn{width:auto;padding:0 8px;gap:4px;font-size:12px}}
+@media(max-width:820px){.top{top:5px}.hero{padding-top:12px}.hero-actions .btn{font-size:12px;padding:0 10px}}
+.fan{isolation:isolate}
+.followbar{position:sticky;top:var(--navOffset,74px);z-index:24;display:flex;align-items:center;gap:6px;overflow-x:auto;padding:7px 10px;border-radius:20px;background:var(--bg);margin:6px 0 12px;scrollbar-width:thin}
+.followbar>*{flex:none}
+.bulk.show{width:max-content;border-radius:22px;max-height:26dvh;overflow:auto}
+@media(max-width:820px){.bulk.show{width:96%;max-width:96%;border-radius:18px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;bottom:calc(80px + env(safe-area-inset-bottom))}.bulk.show>*{flex:none}.followbar .btn{height:32px;font-size:12px;padding:0 11px}}
+.rcpick{display:grid;gap:9px;min-width:0}
+.rcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:6px;max-height:240px;overflow:auto;padding-right:4px}
+.rcline,.boardline{display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--line);border-radius:15px;padding:6px;background:var(--field)}
+.rcline.chosen,.tuneStep.chosen{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.rcline img{width:46px;height:58px;object-fit:cover;cursor:zoom-in;border-radius:10px;display:block;opacity:1}
+.rcname,.boardline button:first-child{flex:1;text-align:left;min-width:0;padding:5px}
+.rcname strong,.rcname small,.boardline button:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcsummary{overflow-wrap:anywhere;max-height:5em;overflow:auto}
+.rcname small,.boardline small{display:block;color:var(--ink2);margin-top:4px}
+.rcname[aria-pressed=true] strong:before{content:"✓ ";color:var(--accent)}
+.rczoom{position:fixed;width:238px;height:308px;object-fit:contain;background:var(--bg);pointer-events:none;z-index:205;border-radius:18px;box-shadow:var(--sh)}
+.boardline{margin:8px 0}.bchips{max-width:100%;overflow:auto}.bchips .fchip{flex:none;max-width:250px;overflow:hidden}
+#tuneBall{position:fixed;right:18px;bottom:26px;width:54px;height:54px;border-radius:50%;z-index:158;background:linear-gradient(140deg,#8066dc,#49358b);color:white;font-weight:600;box-shadow:0 5px 22px #47398b52;display:grid;place-content:center;gap:1px;font-size:13px}
+#tuneBall:before{content:"✦";font-size:16px}
+#tuneBox{position:fixed;z-index:161;right:14px;bottom:16px;width:min(442px,calc(100vw - 28px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;border-radius:25px;background:var(--bg);box-shadow:0 14px 60px #1f12354d;border:1px solid var(--line);padding:15px;gap:10px;font-size:13px}
+#tuneBox .ed-head{margin:0;gap:7px}#tuneBox .ed-head b{flex:1}
+.tuneBody{display:grid;grid-template-columns:minmax(0,1fr);overflow:auto;overscroll-behavior:contain;gap:10px;padding-right:4px}
+.tuneBody .row-inline,.tuneFoot .row-inline{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tuneBody .row-inline label{margin-right:auto}
+.tuneFoot{display:grid;gap:8px}.tuneFoot button{flex:1}
+.tuneStrip{display:flex;position:relative;align-items:stretch;gap:6px;overflow:auto;scrollbar-width:thin}
+.tuneStep{border-radius:14px;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:center;flex:0 0 92px;max-width:92px;overflow:hidden}
+.tuneStep img{width:100%;height:86px;object-fit:contain;cursor:zoom-in}
+.tuneStep button{padding:8px 4px;font-size:12px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tunePair{display:flex;gap:8px}.tunePair>div{flex:1;min-width:0}.tunePair img{width:34%;max-height:226px;object-fit:contain;cursor:zoom-in;align-self:center;border-radius:12px}
+.tuneFields{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:4px;align-items:center}
+#tuneBox :is(input:not([type=checkbox]),select,textarea),.rcquery,#boardSearch{width:100%;min-width:0;max-width:100%;font-size:13px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:9px;color:var(--ink)}
+.tuneFields label{min-width:0}.tuneChat{max-height:150px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}.tuneChat p{background:var(--accent-soft);padding:9px;border-radius:12px;margin:4px 0}
+#tuneStatus{overflow:auto;max-height:5em;overflow-wrap:anywhere}
+#tuneZoom{margin:auto;background:none;padding:0;border:0}#tuneZoom::backdrop{background:#100c20d9}#tuneZoom img{display:block;max-height:90dvh;max-width:90vw;object-fit:contain}
+@media(max-width:820px){#tuneBall{bottom:calc(154px + env(safe-area-inset-bottom));width:46px;height:46px;right:12px}#tuneBox{right:6px;bottom:calc(6px + env(safe-area-inset-bottom));width:calc(100vw - 12px);max-height:94dvh;padding:12px}.tuneFoot button{font-size:12px;padding:0 8px}}
+body{overflow-x:clip}
+#tuneZoom:not([open]){display:none}
+#tuneBox .tuneBody{flex:1 1 auto;min-height:0}
+.rcname{min-height:56px}
 </style>
 </head>
 <body>
@@ -655,9 +716,9 @@ body[data-view=cards] .fab,body[data-view=story] .fab,body[data-view=settings] .
   <nav class="tabs" id="tabs"></nav>
   <div class="adds">
     <button class="btn sm" data-act="newfolder" title="新建文件夹"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>文件夹</button>
-    <button class="btn sm" data-act="add-img"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>图片</button>
-    <button class="btn sm" data-act="add-text"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>文字串</button>
-    <button class="btn sm" data-act="add-vibe"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg>vibe</button>
+    <button class="btn sm" title="图片" data-act="add-img"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>图片</button>
+    <button class="btn sm" title="文字串" data-act="add-text"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>文字串</button>
+    <button class="btn sm" title="Vibe" data-act="add-vibe"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg>vibe</button>
   </div>
   <button class="sync-badge" id="syncBadge" data-act="sync" hidden></button>
 </header>
@@ -673,6 +734,9 @@ body[data-view=cards] .fab,body[data-view=story] .fab,body[data-view=settings] .
 <div class="bulk glass" id="bulk"></div>
 <div id="toasts"></div>
 <div id="modals"></div>
+<button id="tuneBall" data-act="tune-open" title="打开或收起画风调试">二改</button>
+<aside id="tuneBox" hidden aria-label="画风二改"></aside>
+<dialog id="tuneZoom" onclick="this.close()"><img alt="调试大图"></dialog>
 <script>
 'use strict';
 /* ================= 工具 ================= */
@@ -1013,7 +1077,7 @@ function tokenize(prompt) {
     if (raw) { const n = normTag(raw); if (n) out.push({ raw, n, w: Math.round((tw ?? 1) * 100) / 100, pre: /^artist\s*:/i.test(raw) }); }
     buf = ''; tw = null;
   };
-  const s = String(prompt);
+  const s = fixArtists(prompt);
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     if (ch === '\\' && i + 1 < s.length) { buf += s[i + 1]; i++; if (tw === null) tw = cur(); continue; }
@@ -1049,7 +1113,7 @@ function artistsOf(e) {
 }
 function artistStringOf(e) {
   const artists = artistsOf(e);
-  return artists.map(a => `artist:${a.n}${a.w !== 1 ? `::${a.w}` : ''}`).join(', ');
+  return artists.map(a=>fixArtists(a.w!==1?`${a.w}::artist:${a.n} ::`:'artist:'+a.n)).join(', ');
 }
 function groupKey(e) { const a = [...new Set(artistsOf(e).map(x => x.n))].sort(); return a.length ? a.join(' | ') : '__none__:' + e.id; }
 function buildRows(list) {
@@ -1402,7 +1466,7 @@ async function parseImagesResponse(r) {
 }
 async function genGPT(args){
  const model=SET.gpt.model, blob=await requestGPT(args);
- await keepLocal(blob,args.prompt,model);
+ await keepLocal(blob,args.prompt,model,null,{size:args.size},'gpt');
  return blob;
 }
 async function requestGPT({ prompt, size }) {
@@ -1428,10 +1492,10 @@ let naiRequestTail = Promise.resolve();
 let naiLastRequestAt = 0;
 
 function genNAI(args) {
-  args={...args,provider:args.provider||{...SET.nai}};
+  args={...args,prompt:fixArtists(args.prompt),provider:args.provider||{...SET.nai}};
   const run = naiRequestTail.then(async()=>{
     const out=await genNAIRequest(args);
-    out.localId=await keepLocal(out.blob,args.prompt,args.model||args.provider.model,out.seed);
+    out.localId=await keepLocal(out.blob,args.prompt,args.model||args.provider.model,out.seed,Object.fromEntries(['negative','size','steps','scale','sampler','cfgRescale','noiseSchedule','ucPreset','qualityToggle','chars','charPositions','multiCharacter'].map(k=>[k,args[k]])),'nai');
     return out;
   });
   naiRequestTail = run.catch(() => {});
@@ -1439,6 +1503,8 @@ function genNAI(args) {
 }
 
 async function genNAIRequest({ provider, prompt, negative, model, size, seed, steps, scale, sampler, vibes, chars, charPositions, cfgRescale, ucPreset, noiseSchedule, qualityToggle, multiCharacter = true, useCoords = null }) {
+  prompt=fixArtists(prompt); if(negative!=null)negative=fixArtists(negative);
+  if(chars)chars=chars.map(fixArtists);
   const n=provider;
   if(!n.key)throw Error('请填写当前 NAI 接口的 Key');
   const [w, h] = (size || n.size).split('x').map(Number);
@@ -1446,7 +1512,7 @@ async function genNAIRequest({ provider, prompt, negative, model, size, seed, st
   const isV5=mdl.startsWith('nai-diffusion-5');
   const sd = seed ?? Math.floor(Math.random() * 2147483647);
 
-  const neg=negative??n.neg??'';
+  const neg=fixArtists(negative??n.neg??'');
   const extraSeed = seed == null || Number(seed) < 0
     ? Math.floor(Math.random() * 2147483647)
     : sd;
@@ -1773,6 +1839,8 @@ async function writePNGText(blob, texts) {
 }
 /* ================= 图标 ================= */
 const IC = {
+ activity:'<path d="M2 12h5l3-9 4 18 3-9h5"/>',
+ sparkles:'<path d="M10 4l2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4zM19 1v6m-3-3h6"/>',
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   rows: '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>',
   vibe: '<path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/>',
@@ -1807,7 +1875,7 @@ const IC = {
 };
 const ic = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n] || ''}</svg>`;
 const SRC = { png: '原图', screenshot: '截图', text: '文字串', gen: '生图' };
-const VIEWS = [['home', '首页', 'home'], ['library', '画师串', 'rows'], ['local','本地图库','image'], ['story', '分镜', 'film'], ['cards', '角色卡', 'card'], ['vibes', 'Vibe', 'vibe'], ['artists', '画师索引', 'artist'], ['dups', '查重', 'dup'], ['robust', '鲁棒测试', 'activity'], ['wish', '许愿台', 'sparkles'], ['settings', '设置', 'gear']];
+const VIEWS = [['home', '首页', 'home'], ['library', '画师串', 'rows'], ['local','图库','image'], ['story', '分镜', 'film'], ['cards', '角色卡', 'card'], ['vibes', 'Vibe', 'vibe'], ['artists', '索引', 'artist'], ['dups', '查重', 'dup'], ['robust', '测试', 'activity'], ['wish', '许愿', 'sparkles'], ['settings', '设置', 'gear']];
 const BNAV = ['home', 'library', 'story', 'cards'];
 
 /* ================= 弹层 ================= */
@@ -1830,10 +1898,10 @@ function vault(store,op,...args){
  }));
 }
 const localIds=new WeakMap();
-async function keepLocal(blob,prompt,model,seed){
+async function keepLocal(blob,prompt,model,seed,recipe,engine){
  const id=Date.now()+'-'+uid();
  try{
-   await vault('photos','put',{blob,prompt,model,seed,time:Date.now()},id);
+   await vault('photos','put',{blob,prompt,model,seed,recipe,engine,time:Date.now()},id);
    localIds.set(blob,id);
    if(S.view==='local')render();
    return id;
@@ -1910,6 +1978,8 @@ async function renderLocal(main){
    const card=document.createElement('article');card.className='robust-result glass';
    card.innerHTML='<img loading="lazy" data-memo="'+id+'" src="'+url+'"><b>'+esc(p.model)+'</b><small>'+fmtTime(p.time)+(p.seed!=null?' · '+p.seed:'')+'</small><details><summary>提示词</summary>'+esc(p.prompt)+'</details><div class="row-inline"><button class="btn sm">下载</button><button class="btn sm">备注</button><button class="btn sm danger">删除</button><button class="btn sm" data-archive>存入私有库</button><button class="btn sm" data-make>制作 Vibe</button></div>';
    shelf.append(card);
+   const tune=document.createElement('button');tune.className='btn sm';tune.textContent='二改';
+   tune.onclick=()=>startTune({...p,...p.recipe,engine:p.engine||(p.model===SET.gpt.model?'gpt':'nai'),localId:id});$('.row-inline',card).append(tune);
    $('[data-archive]',card).onclick=ev=>archivePhoto(ev.currentTarget,id,p);
    $('[data-make]',card).onclick=()=>makeVibe(p.blob,p.model);
    $('img',card).onclick=()=>openImagePreview(url,'原图',id);
@@ -2010,7 +2080,7 @@ function render() {
   renderBulk(); renderSyncBadge(); observeThumbs();
 }
 function renderNav() {
-  const btn = ([k, t, i]) => `<button class="${S.view === k ? 'on' : ''}" data-act="view" data-v="${k}">${ic(i, 17)}<span>${t}</span></button>`;
+  const btn = ([k, t, i]) => `<button class="${S.view === k ? 'on' : ''}" title="${t}" data-act="view" data-v="${k}">${ic(i, 17)}<span>${t}</span></button>`;
   $('#tabs').innerHTML = VIEWS.map(btn).join('');
   $('#bnav').innerHTML = VIEWS.filter(v => BNAV.includes(v[0])).map(btn).join('') +
     `<button class="${BNAV.includes(S.view) ? '' : 'on'}" data-act="more-nav">${ic('more', 17)}<span>${BNAV.includes(S.view) ? '更多' : VIEWS.find(v => v[0] === S.view)?.[1] || '更多'}</span></button>`;
@@ -2028,7 +2098,8 @@ function emptyState(t, sub = '') { return `<div class="empty glass"><b>${t}</b>$
 const fanW = () => Math.round(clamp(innerWidth * 0.4, 168, 270));
 const coverOf = r => r.items.find(e => e.thumbId);
 function renderHome(main) {
-  const rows = buildRows(S.entries); S.homeRows = rows; S.rowMap = Object.fromEntries(rows.map(r => [r.id, r]));
+  const source=S.homeStar?S.entries.filter(e=>e.star):S.entries;
+  const rows = buildRows(source); S.homeRows = rows; S.rowMap = Object.fromEntries(rows.map(r => [r.id, r]));
   if (!S.entries.length) {
     main.innerHTML = `<div class="home"><div class="hero"><h1>画谱</h1><p>把画师串、图和 vibe 收进同一个地方</p></div>
     <div class="welcome glass"><p>从这里开始</p><div class="wel-btns">
@@ -2039,12 +2110,13 @@ function renderHome(main) {
     </div></div></div>`;
     return;
   }
+  if(!rows.length){main.innerHTML='<div class="hero"><h2>暂无星标</h2><button class="btn" data-act="home-star">显示全部</button></div>';return}
   S.homeFocus = clamp(Math.round(S.homeFocus), 0, rows.length - 1);
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const has = new Set(rows.map(r => (r.sort[0] || '').toUpperCase()));
   main.innerHTML = `<div class="home">
-    <div class="hero"><h1>画谱</h1><p>${rows.length} 组画师 · ${S.entries.length} 条串 · ${S.vibes.length} 个 vibe</p>
-      <div class="search hero-search glass">${ic('search')}<input id="homeSearch" placeholder="搜索画师或画风，定位匹配组" autocomplete="off"></div><div id="fanHits" aria-live="polite"></div><div class="hero-actions"><button class="btn" data-act="style-names">画风命名 / 管理</button><button class="btn pri" data-act="style-batch">AI 批量命名</button><button class="btn" data-act="reclassify-selected">${ic('wand', 15)}去污染</button></div></div>
+    <div class="hero"><h1>画谱</h1><p>${rows.length} 组画师 · ${source.length} 条串 · ${S.vibes.length} 个 vibe</p>
+      <div class="search hero-search glass">${ic('search')}<input id="homeSearch" placeholder="搜索画师或画风，定位匹配组" autocomplete="off"></div><div id="fanHits" aria-live="polite"></div><div class="hero-actions"><button class="btn tgl ${S.homeStar?'on':''}" data-act="home-star">${ic('star')}只看星标</button><button class="btn" data-act="style-names">画风命名 / 管理</button><button class="btn pri" data-act="style-batch">AI 批量命名</button><button class="btn" data-act="reclassify-selected">${ic('wand', 15)}去污染</button></div></div>
     <div class="fan" id="fan" style="--fw:${fanW()}px">${rows.map((r, i) => fanCard(r, i)).join('')}</div>
     <div class="fan-ctrl"><button class="btn icon-btn" data-act="fan-step" data-d="-1" aria-label="上一张">${ic('chev')}</button><span id="fanPos"></span><button class="btn icon-btn" data-act="fan-step" data-d="1" aria-label="下一张">${ic('chev')}</button></div>
     <div class="az glass">${letters.map(l => `<button data-act="az" data-l="${l}" ${has.has(l) ? '' : 'disabled'}>${l}</button>`).join('')}<button data-act="az" data-l="#">#</button></div>
@@ -2131,7 +2203,7 @@ function openPop(i) {
     <div class="row-names big">${r.names.length ? r.names.map(n => `<span class="rn">${esc(n)}</span>`).join('<i class="dot"></i>') : '<span class="muted">没有识别到画师</span>'}</div>
     <p class="muted">${r.items.length} 条串${r.items.some(e => e.vibes?.length) ? ' · 含 vibe' : ''}${r.items.some(e => e.star) ? ' · 有星标' : ''}</p>
     <div class="pop-strip">${r.items.map(e => `<button class="ps" data-act="pop-go" data-rid="${r.id}" data-id="${e.id}" title="跳到这一张">${e.thumbId ? `<img data-blob="${e.thumbId}" alt="">` : `<span>${ic('text')}</span>`}</button>`).join('')}</div>
-    <div class="m-actions"><button class="btn" data-act="close">关闭</button><button class="btn pri" data-act="pop-go" data-rid="${r.id}">进入这一行 ${ic('chev')}</button></div>
+    <div class="m-actions"><button class="btn" data-act="close">关闭</button><button class="btn" data-act="tune-entry" data-id="${(c||r.base).id}">二改</button><button class="btn pri" data-act="pop-go" data-rid="${r.id}">进入这一行 ${ic('chev')}</button></div>
    </div>`, { cls: 'pop', wide: true });
   observeThumbs(m);
 }
@@ -2186,12 +2258,13 @@ function renderLibrary(main) {
       <button class="btn pri" data-act="quick-collect">一键解析</button>
       <select data-filter="wish"><option value="">全部收藏</option><option value="in" ${f.wish==='in'?'selected':''}>参与许愿</option><option value="out" ${f.wish==='out'?'selected':''}>仅收藏</option></select>
       <button class="btn" data-act="import-tavern">导入酒馆画师串</button><button class="btn" data-act="view" data-v="local">本地图库</button>
-      <button class="btn tgl ${S.selectMode ? 'on' : ''}" data-act="select-mode">${ic('check', 15)}多选</button><button class="btn pri" data-act="reclassify-selected">${ic('wand', 15)}去污染</button><button class="btn" data-act="classify-manual">手动分类</button>
+
     </div>
     ${f.artist ? `<div class="filter-note">只看画师 <b>${esc(f.artist)}</b><button class="btn sm" data-act="clear-artist">${ic('x', 13)}清除</button></div>` : ''}
     ${pend ? `<div class="notice glass">${ic('wand', 15)}<span>有 ${pend} 个词还没分类。分镜选取画师串时，未分类词和画面词不会自动带入；点「手动分类」可把它们归为画师、风格、通用或画面。</span>${aiReady() ? `<button class="btn sm pri" data-act="classify">让 AI 分类</button>` : `<button class="btn sm" data-act="view" data-v="settings">去填文字 API</button>`}</div>` : ''}
     <div class="folders">${folderBar()}</div>
   </div>
+  <div class="followbar glass">      <button class="btn tgl ${S.selectMode ? 'on' : ''}" data-act="select-mode">${ic('check', 15)}多选</button><button class="btn pri" data-act="reclassify-selected">${ic('wand', 15)}去污染</button><button class="btn" data-act="classify-manual">手动分类</button><button class="btn" data-act="second-scan">二次查重</button>${S.lastImport?.length?'<button class="btn" data-act="recent-scan">上批二筛</button>':''}</div>
   <div class="rows" style="--tw:${SET.thumb}px">${listHTML()}</div>`;
 }
 function listHTML() {
@@ -2281,7 +2354,7 @@ function xpHTML(e, isBase, r) {
     ${toks.length ? `<div class="xp-sec"><div class="xp-l">全部分词 <button class="btn xs" data-act="legend">圆点说明</button><span class="muted sm">点词改类别，全库生效</span></div><div class="chips">${toks.map(chipTok).join('')}</div></div>` : ''}
     ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
     <div class="xp-act">
-      <button class="btn xs" data-act="edit" data-id="${e.id}">${ic('edit', 12)}编辑 / 生图</button><button class="btn xs" data-act="memo-entry" data-id="${e.id}">图文备注</button>${e.origId?'<button class="btn xs" data-act="make-vibe" data-eid="'+e.id+'">制作 Vibe</button>':''}
+      <button class="btn xs pri" data-act="tune-entry" data-id="${e.id}">二改</button><button class="btn xs" data-act="edit" data-id="${e.id}">${ic('edit', 12)}编辑 / 生图</button><button class="btn xs" data-act="memo-entry" data-id="${e.id}">图文备注</button>${e.origId?'<button class="btn xs" data-act="make-vibe" data-eid="'+e.id+'">制作 Vibe</button>':''}
       ${!isBase && r ? `<button class="btn xs" data-act="setbase" data-id="${e.id}" data-rid="${r.id}">设为基准</button>` : ''}
 
       <button class="btn xs" data-act="move" data-id="${e.id}">${ic('folder', 12)}移动</button>
@@ -2395,7 +2468,7 @@ function renderRobust(main) {
   const libSelected=S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id));const basePreview=[...libSelected.map(e=>e.prompt||''),SET.robust.base||''].filter(Boolean).join(', ');
   main.innerHTML = `<div class="page-h"><div><h2>文生图鲁棒测试</h2><p class="muted">从画谱选择已有画师串，并可叠加手动输入；每项测试独立勾选，只生成选中的项目。</p></div></div>
   <div class="studio"><section class="scard glass robust-panel"><h3>01　基准画风</h3>
-    <label class="field"><span>从画谱选择画师串（可多选）</span><select id="robustLibrary" multiple size="5">${S.entries.filter(e=>String(e.prompt||'').trim()).map(e=>`<option value="${e.id}" ${SET.robust.libraryEntryIds.includes(e.id)?'selected':''}>${esc((artistsOf(e).map(a=>a.n).join('、')||'无画师')+' · '+(e.note||e.prompt.slice(0,55)).slice(0,64))}</option>`).join('')}</select><div class="row-inline"><small class="muted">按住 Ctrl（Mac 为 Command）可多选；也可以清空选择后只使用手动输入。</small><button class="btn sm ghost" type="button" data-act="robust-clear-library">清空选择</button></div></label>
+    ${recipePicker('robust',SET.robust.libraryEntryIds)}<label hidden><select id="robustLibrary" multiple size="5">${S.entries.filter(e=>String(e.prompt||'').trim()).map(e=>`<option value="${e.id}" ${SET.robust.libraryEntryIds.includes(e.id)?'selected':''}>${esc((artistsOf(e).map(a=>a.n).join('、')||'无画师')+' · '+(e.note||e.prompt.slice(0,55)).slice(0,64))}</option>`).join('')}</select><div class="row-inline"><small class="muted">按住 Ctrl（Mac 为 Command）可多选；也可以清空选择后只使用手动输入。</small><button class="btn sm ghost" type="button" data-act="robust-clear-library">清空选择</button></div></label>
     <label class="field"><span>手动追加的基准画师串 / 风格串（可与库内选择并存）</span><textarea id="robustBase" rows="3" placeholder="artist:..., style tags...">${esc(SET.robust.base || '')}</textarea></label>
     <div class="robust-base-preview"><b>当前基准预览</b><div id="robustBasePreview" class="ptxt mono">${esc(basePreview||'（尚未选择或输入）')}</div></div>
     <label class="field"><span>统一负面提示词</span><textarea id="robustNeg" rows="2" placeholder="留空不加负面词">${esc(SET.robust.negative ?? SET.nai.neg)}</textarea></label>
@@ -2405,9 +2478,9 @@ function renderRobust(main) {
     <label class="check"><input type="checkbox" data-rset="qualityToggle" ${(SET.robust.qualityToggle??SET.nai.qualityToggle)?'checked':''}> 启用质量词</label>
     <small class="muted">独立保存参数。固定 Seed 可对比不同测试项，留空则逐张随机。</small></section><section class="scard glass robust-panel">
     <div class="robust-test-head"><b>03　测试项目</b><span class="muted sm">勾选需要运行的项目</span></div><div id="robustTests" class="robust-tests">${tests.map(t=>`<div class="robust-test"><label class="robust-enable"><input type="checkbox" data-renabled="${t.id}" ${t.enabled===true?'checked':''}></label><div class="robust-test-fields"><input data-rname="${t.id}" value="${esc(t.name)}" placeholder="测试名称"><textarea data-rprompt="${t.id}" rows="2" placeholder="这项测试追加的提示词，可留空">${esc(t.prompt)}</textarea></div><button class="btn xs danger" data-act="robust-remove" data-id="${t.id}">删除</button></div>`).join('')}</div>
-    <div class="row-inline"><button class="btn" data-act="robust-add">＋添加测试项</button><button class="btn pri" data-act="robust-run" ${S.testing?'disabled':''}>${S.testing?'正在生成…':'生成已勾选项目'}</button></div>
+    <div class="row-inline"><button class="btn" data-act="tune-base">二改基准串</button><button class="btn" data-act="robust-add">＋添加测试项</button><button class="btn pri" data-act="robust-run" ${S.testing?'disabled':''}>${S.testing?'正在生成…':'生成已勾选项目'}</button></div>
   </section></div>
-  <div id="robustResults" class="robust-results">${S.robustResults.map((r,i)=>`<div class="robust-result glass"><b>${esc(r.name)}</b>${r.url?`<img src="${r.url}" data-memo="${r.localId||''}" data-act="robust-preview" data-i="${i}" alt=""><small>Seed · ${r.seed}</small>`:''}<p class="muted sm">${esc(r.prompt)}</p></div>`).join('')}</div>`;
+  <div id="robustResults" class="robust-results">${S.robustResults.map((r,i)=>`<div class="robust-result glass"><b>${esc(r.name)}</b>${r.url?`<img src="${r.url}" data-memo="${r.localId||''}" data-act="robust-preview" data-i="${i}" alt=""><small>Seed · ${r.seed}</small><button class="btn sm" data-act="tune-test" data-i="${i}">二改</button>`:''}<p class="muted sm">${esc(r.prompt)}</p></div>`).join('')}</div>`;
 }
 function renderWish(main) {
   if(byId(S.wishBaseEntryId)?.wish===false)S.wishBaseEntryId='';
@@ -2417,7 +2490,7 @@ function renderWish(main) {
   const refs=S.wishReferenceImages||[];
   main.innerHTML=`<div class="page-h"><div><h2>许愿台</h2><p class="muted">文字许愿或上传参考图，反向定位画风。画师严格来自收藏；风格词参考收藏并允许 AI 创造。</p></div></div>
   <div class="studio"><section class="scard glass"><h3>01　风格与参考</h3>
-    <label class="field"><span>从已有画师串调整（可选）</span><select id="wishBaseSelect"><option value="">不使用已有画师串，从头生成</option>${S.entries.filter(e=>e.wish!==false&&String(e.prompt||'').trim()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(e=>`<option value="${e.id}" ${S.wishBaseEntryId===e.id?'selected':''}>${esc((artistsOf(e).map(a=>a.n).join('、')||'无画师')+' · '+(e.note||e.prompt.slice(0,46)).slice(0,54))}</option>`).join('')}</select>${S.wishBaseEntryId&&byId(S.wishBaseEntryId)?`<div class="wish-base-preview">${byId(S.wishBaseEntryId).thumbId?`<img data-blob="${byId(S.wishBaseEntryId).thumbId}" alt="已有画师串参考图">`:''}<div><b>${esc(artistsOf(byId(S.wishBaseEntryId)).map(a=>a.n).join('、')||'无画师')}</b><p class="muted sm">${esc((byId(S.wishBaseEntryId).prompt||'').slice(0,260))}</p></div></div>`:''}</label>
+    ${recipePicker('wish',[S.wishBaseEntryId])}<label hidden><select id="wishBaseSelect"><option value="">不使用已有画师串，从头生成</option>${S.entries.filter(e=>e.wish!==false&&String(e.prompt||'').trim()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(e=>`<option value="${e.id}" ${S.wishBaseEntryId===e.id?'selected':''}>${esc((artistsOf(e).map(a=>a.n).join('、')||'无画师')+' · '+(e.note||e.prompt.slice(0,46)).slice(0,54))}</option>`).join('')}</select>${S.wishBaseEntryId&&byId(S.wishBaseEntryId)?`<div class="wish-base-preview">${byId(S.wishBaseEntryId).thumbId?`<img data-blob="${byId(S.wishBaseEntryId).thumbId}" alt="已有画师串参考图">`:''}<div><b>${esc(artistsOf(byId(S.wishBaseEntryId)).map(a=>a.n).join('、')||'无画师')}</b><p class="muted sm">${esc((byId(S.wishBaseEntryId).prompt||'').slice(0,260))}</p></div></div>`:''}</label>
     <label class="field"><span>描述你想要的整体风格（图片许愿可以不填）</span><textarea id="wishIdea" rows="3" placeholder="例如：法吉特的风格，美型半写实半厚涂感，过渡柔和……">${esc(S.wishIdea||'')}</textarea></label>
     <div class="field"><span>上传风格参考图（最多 4 张）</span><label class="btn wish-upload"><input id="wishRefInput" type="file" accept="image/*" multiple hidden> <span>＋ 添加参考图片</span></label><p class="muted sm">只分析画师与画风，不提取人物、服装、动作、构图或背景等画面内容。图片会合并成一张参考拼图发送给视觉模型。</p>
     ${refs.length?`<div class="wish-ref-grid">${refs.map((x,i)=>`<div class="wish-ref"><img src="${x.url}" alt="参考图 ${i+1}"><button class="btn sm" data-act="wish-ref-remove" data-i="${i}">移除</button></div>`).join('')}</div>`:''}</div>
@@ -2436,7 +2509,7 @@ function renderWish(main) {
   <label class="field"><span>本次 AI 建议的针对性负面词（含权重，可编辑）</span><textarea id="wishNegTags" rows="3">${esc(w.negativeTags||'')}</textarea></label>
   <label class="field"><span>最终负面提示词预览（可编辑）</span><textarea id="wishNegative" rows="4">${esc(w.negativePrompt||'')}</textarea></label>
   <label class="field"><span>组合后的完整正面提示词</span><textarea id="wishFull" rows="5">${esc(w.prompt)}</textarea></label>
-  <div class="row-inline"><button class="btn" data-act="wish-compose">按当前选择重新组合</button><button class="btn" data-act="wish-copy">复制完整正负面</button><button class="btn pri" data-act="wish-editor">打开文字串编辑器</button></div>
+  <div class="row-inline"><button class="btn" data-act="wish-compose">按当前选择重新组合</button><button class="btn" data-act="wish-copy">复制完整正负面</button><button class="btn pri" data-act="tune-wish">二改 / 生图</button><button class="btn" data-act="wish-editor">打开文字串编辑器</button></div>
   <div class="wish-revise"><h3>二次调整 · 提示词迭代</h3><p class="muted sm">指出第一版哪里不满意、希望怎样变化。会尽量保留未提及的部分；这是提示词二修，不会直接编辑已生成图片。</p><label class="field"><span>本次修改要求</span><textarea id="wishRevision" rows="3" placeholder="例如：只调整眼睛，改成参考图里的浅金色虹膜和细线睫毛；保留脸型、笔触、色彩和整体厚涂感。">${esc(S.wishRevision||'')}</textarea></label><button class="btn pri" data-act="wish-revise">根据要求二次调整提示词</button>${(w.revisionHistory||[]).length?`<details><summary>查看之前的版本（${w.revisionHistory.length}）</summary>${w.revisionHistory.map((h,i)=>`<div class="wish-history"><b>第 ${i+1} 版</b><p>${esc(h.note||'')}</p><pre>${esc(h.prompt||'')}</pre></div>`).join('')}</details>`:''}</div>
   <details><summary>查看本次检索参考</summary><p class="muted sm">画师候选：${esc((w.sources?.artists||[]).join('、'))}</p><p class="muted sm">风格词参考：${esc((w.sources?.styles||[]).join('、'))}</p><p class="muted sm">AI 新生成词：${esc((w.newStyles||[]).join('、'))}</p><p class="muted sm">采用负面预设：${esc((w.negativePresets||[]).join('、')||'无')}</p><p class="muted sm">AI 抑制词：${esc((w.negativeTagsRaw||[]).join('、')||'无')}</p><p class="muted sm">${esc(w.reason||'')}</p></details></section>`:''}`;
 }
@@ -2480,7 +2553,7 @@ async function generateWish() {
     const j=parseJSONLoose(await aiChat([{role:'system',content:system},{role:'user',content:userText}],{json:true,image}));
     const allowed=new Map(artists.map(a=>[normTag(a.name),a.name]));
     const chosen=(j.artists||[]).filter(a=>allowed.has(normTag(a.name))).map(a=>({name:allowed.get(normTag(a.name)),weight:Number.isFinite(+a.weight)?Math.max(.1,Math.min(3,+a.weight)):1}));
-    const artistString=chosen.map(a=>`artist:${a.name}${Math.abs(a.weight-1)>.005?`::${a.weight.toFixed(2).replace(/0+$/,'').replace(/\\.$/,'')}`:''}`).join(', ');
+    const artistString=chosen.map(a=>fixArtists(wishWeightedTag('artist:'+a.name,a.weight))).join(', ');
     const weighted=arr=>(arr||[]).map(x=>typeof x==='string'?{tag:x,weight:1}:x).filter(x=>String(x.tag||'').trim()).map(x=>({tag:String(x.tag).trim(),weight:Number.isFinite(+x.weight)?Math.max(.1,Math.min(3,+x.weight)):1}));
     const styleItems=weighted([...(j.style_tags||[]),...(j.new_styles||[])]),stylePrompt=styleItems.map(x=>wishWeightedTag(x.tag,x.weight)).join(', ');
     const presetAllowed=new Set(presets.map(p=>p.name)),negativePresets=[...new Set((j.negative_presets||[]).filter(n=>presetAllowed.has(n)))];
@@ -2513,7 +2586,7 @@ async function reviseWish(){
 
 function renderDups(main) {
   const P = S.dupPairs;
-  main.innerHTML = `<div class="page-h"><div><h2>查重</h2><p class="muted">正面画师和权重、负面提示词都相同才算重复；seed 不同会标黄，可以都留；文件完全相同的单独提示。</p></div><button class="btn pri" data-act="scan-dups">${ic('dup')}扫描整个库</button></div>
+  main.innerHTML = `<div class="page-h"><div><h2>查重</h2><p class="muted">正面画师和权重、负面提示词都相同才算重复；seed 不同会标黄，可以都留；文件完全相同的单独提示。</p></div><button class="btn" data-act="second-scan" data-scope="all">二次查重 · 含已保留</button><button class="btn pri" data-act="scan-dups">${ic('dup')}扫描整个库</button></div>
   ${P == null ? emptyState('点右上角扫描') : P.length ? `<div class="dup-list">${P.map(([a, b, kind], i) => `<div class="dupitem glass">
      <div class="dthumbs">${[a, b].map(e => e.thumbId ? `<img data-blob="${e.thumbId}" alt="">` : `<span>${ic('text')}</span>`).join('')}</div>
      <div class="dinfo"><b>${esc(artistsOf(a).map(x => x.n).join(' · ') || '（无画师）')}</b>
@@ -2583,7 +2656,7 @@ function renderSettings(main) {
 function entryEditor(e, { initialPrompt = '', initialNegative = '' } = {}) {
   const isNew = !e;
   const d = e || { prompt: isNew ? (initialPrompt || '') : '', negative: initialNegative || '', params: isNew ? { steps: SET.nai.steps, scale: SET.nai.scale, sampler: SET.nai.sampler, cfgRescale: SET.nai.cfgRescale, ucPreset: SET.nai.ucPreset, noiseSchedule: SET.nai.noiseSchedule } : {}, vibes: [], folderId: S.filters.folder && S.filters.folder !== '__none' ? S.filters.folder : '', note: '' };
-  const basePrompt = e?.basePrompt ?? d.prompt;
+  const basePrompt = fixArtists(e?.basePrompt ?? d.prompt);
   const st = { vibes: structuredClone(d.vibes || []), img: null, arts: e ? artistsOf(e).map(a => ({ ...a })) : null, artsDirty: false, artsReset: false, eng: 'nai', genSeed: null, genModel: null, testTheme: e ? (d.testTheme || '') : (SET.nai.testTheme || ''), testTags: e ? (d.testTags || '') : (SET.nai.testTags || ''), testOrder: e ? (d.testOrder || 'base-first') : (SET.nai.testOrder || 'base-first'), multiCharacter: d.multiCharacter === true, charPrompts: d.charPrompts || '' };
   const curLabel = modelLabel(d.params?.modelRaw);
   const m = openModal(`<div class="ed-head"><h3>${isNew ? '添加文字串' : '编辑 / 生图'}</h3><button class="btn icon-btn ghost" data-act="close">${ic('x')}</button></div>
@@ -2611,7 +2684,7 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '' } = {}) {
         <label class="check" id="edGptStyleWrap" style="display:none"><input type="checkbox" id="edUseGptStyle" checked> 使用设置里保存的 GPT 画风规范</label>
         <select id="edSize"></select>
         <label class="field" id="edRunModelWrap"><span>本次 NAI 模型</span><select id="edRunModel" title="本次生图模型"></select></label>
-        <button class="btn pri" id="edGen">${ic('wand')}生图</button>
+        <button class="btn" data-act="tune-current">带入二改</button><button class="btn pri" id="edGen">${ic('wand')}生图</button>
         <div class="muted sm" id="edGenMsg">原图自动存入本地图库。点击保存才会更新示意图。</div>
       </div>
     </div>
@@ -2685,8 +2758,9 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '' } = {}) {
 
   const sizeSel = $('#edSize', m);
   const drawSizes = () => {
-    const opts = st.eng === 'nai' ? [['832x1216', '832×1216 竖'], ['1216x832', '1216×832 横'], ['1024x1024', '1024×1024 方']] : [['1024x1536', '1024×1536 竖'], ['1536x1024', '1536×1024 横'], ['1024x1024', '1024×1024 方']];
-    const def = st.eng === 'nai' ? SET.nai.size : SET.gpt.size;
+    const opts = st.eng === 'nai' ? trialSizes.map(z=>[z,z.replace('x',' × ')]) : [['1024x1536', '1024×1536 竖'], ['1536x1024', '1536×1024 横'], ['1024x1024', '1024×1024 方']];
+    const original=d.params?.width+'x'+d.params?.height;
+    const def = st.eng === 'nai' ? (trialSizes.includes(original)?original:SET.nai.size) : SET.gpt.size;
     sizeSel.innerHTML = opts.map(([k, t]) => `<option value="${k}" ${k === def ? 'selected' : ''}>${t}</option>`).join('');
   };
   $('#edEng', m).onclick = ev => { const b = ev.target.closest('[data-e]'); if (!b) return; st.eng = b.dataset.e; $$('#edEng button', m).forEach(x => x.classList.toggle('on', x === b)); drawSizes(); $('#edRunModelWrap',m).style.display=st.eng==='nai'?'':'none'; $('#edGptStyleWrap',m).style.display=st.eng==='gpt'?'':'none'; };
@@ -2705,6 +2779,8 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '' } = {}) {
   $('#edUp', m).onclick = () => pickFile('image/*', false, async fs => { if (!fs[0]) return; st.img = { blob: fs[0], source: null }; showImg(fs[0]); });
   const num = id => { const v = $(id, m).value; return v === '' ? null : +v; };
 
+  m.tuneKey=uid();
+  m.tuneSource=()=>({source:m.tuneKey,prompt:[composePrompt(),st.eng==='gpt'&&$('#edUseGptStyle',m).checked?SET.gpt.stylePrompt:''].filter(Boolean).join('\n'),negative:$('#edN',m).value,engine:st.eng,model:st.eng==='gpt'?SET.gpt.model:$('#edRunModel',m).value||SET.nai.model,size:sizeSel.value,seed:num('#edSeed'),steps:num('#edSteps'),scale:num('#edScale'),cfgRescale:num('#edCfgRescale'),sampler:$('#edSampler',m).value,noiseSchedule:$('#edNoise',m).value,ucPreset:num('#edUC'),qualityToggle:$('#edQuality',m).checked,refs:st.vibes,chars:$('#edMulti',m).checked?$('#edCharPrompts',m).value.split(/\n+/).filter(Boolean):[],multiCharacter:$('#edMulti',m).checked,charPositions:$('#edCharPositions',m).value.split(/\n+/).map(line=>{const [x,y]=line.split(',').map(Number);return Number.isFinite(x+y)?{x,y}:null}),folderId:$('#edF',m).value,wish:$('#edWish',m).checked,blob:st.img?.blob,imageId:e?.origId||e?.thumbId,note:e?recipeName(e):'文字串'});
   $('#edGen', m).onclick = async () => {
     const prompt = composePrompt(); if (!prompt) return toast('先写提示词');
     const btn = $('#edGen', m), msg = $('#edGenMsg', m);
@@ -2730,7 +2806,7 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '' } = {}) {
 
 
   $('#edSave', m).onclick = async () => {
-    const base = $('#edP', m).value.trim(); const prompt = composePrompt();
+    const base = fixArtists($('#edP', m).value.trim()); const prompt = fixArtists(composePrompt());
     if (!prompt && !st.img && !e?.thumbId) return toast('提示词是空的');
     const ent = e || { id: uid(), createdAt: now(), source: 'text', star: false, tokens: [], params: {}, vibes: [] };
     const beforeKey = e ? groupKey(e) : null;
@@ -2878,16 +2954,17 @@ function quickOptions(){
   $('#quickPick',m).onclick=()=>pickFile('image/*',true,files=>{closeModal(m);quickCollect(files)});
 }
 async function quickCollect(files){
-  let ok=0,dup=0,bad=0;
+  const batch=[];let ok=0,dup=0,bad=0;
   const t=toast('读取原图…',600000);
   for(const file of files){
     try{
       const r=await ingestFile(file,true);
-      if(r.dup)dup++;else if(r.entry)ok++;else bad++;
+      if(r.dup)dup++;else if(r.entry){ok++;batch.push(r.entry.id)}else bad++;
     }catch{bad++}
   }
   t.remove();
-  if(ok&&S.view==='library')refreshList();else if(ok&&S.view==='home')render()
+  if(ok)S.lastImport=batch;
+  if(ok&&S.view==='library')render();else if(ok&&S.view==='home')render()
   toast('已收藏 '+ok+' 张 · 重复 '+dup+' 张'+(bad?' · '+bad+' 张未读取到有效参数，请使用原始 PNG':''),6000);
   return {ok,dup,bad};
 }
@@ -2928,7 +3005,7 @@ async function ingestFile(file,quick=false) {
   e.origId = uid(); e.thumbId = uid(); e.fileHash = hash; e.dims = { w: th.w, h: th.h };
   await putBlob(e.origId, file, 'orig'); await putBlob(e.thumbId, th.blob, 'thumb');
   if (meta) {
-    e.prompt = String(meta.prompt || '').trim(); e.negative = meta.negative || ''; e.chars = meta.chars || []; e.params = meta.params || {};
+    e.prompt = fixArtists(meta.prompt).trim(); e.negative = fixArtists(meta.negative); e.chars = meta.chars || []; e.params = meta.params || {};
     e.vibes = (meta.vibes || []).map(v => ({ ...v, vibeId: v.sig ? (S.vibes.find(x => x.sigs?.includes(v.sig))?.id || null) : null }));
     e.tokens = tokenize(e.prompt);
   }
@@ -3013,6 +3090,7 @@ async function addImages(files) {
   }
   await classifyPending();
   await nameNewArtistGroups(added);
+  if(added.length){S.lastImport=added.map(e=>e.id);if(S.view==="library")render()}
   await checkDups(added);
   if (cardFiles.length) {
     S.view = 'cards';
@@ -3025,7 +3103,7 @@ async function ocrEntry(e) {
   const small = await makeThumb(blob, 1800, 'image/jpeg');
   const txt = await aiChat([{ role: 'user', content: OCR_PROMPT }], { image: { mime: 'image/jpeg', b64: await blobToB64(small.blob) } });
   const j = parseJSONLoose(txt);
-  e.prompt = String(j.prompt || '').trim(); e.negative = String(j.negative || '').trim();
+  e.prompt = fixArtists(j.prompt).trim(); e.negative = fixArtists(j.negative).trim();
   e.params = { seed: j.seed ?? null, steps: j.steps ?? null, scale: j.scale ?? null, sampler: j.sampler || '', width: j.width || null, height: j.height || null, modelRaw: j.model || '' };
   e.vibes = (j.vibe_strengths || []).filter(x => x != null).map(s => ({ strength: +s, info: null, sig: null, vibeId: null }));
   e.tokens = tokenize(e.prompt);
@@ -3052,7 +3130,7 @@ function dupParamValue(e, field) {
   if (field === 'qualityToggle') return value == null ? '—' : value ? '开' : '关';
   return value == null || value === '' ? '—' : String(value);
 }
-function dupGroupModal(groups) {
+function dupGroupModal(groups,loose=false) {
   return new Promise(resolve => {
     const groupHtml = groups.map((g, gi) => {
       const label = artistsOf(g[0]).map(a => a.n).join(' · ') || '相同画师串';
@@ -3062,15 +3140,20 @@ function dupGroupModal(groups) {
           const value = dupParamValue(e, field), baseValue = dupParamValue(baseline, field);
           return `<span class="dup-param ${value !== baseValue ? 'hl' : ''}">${esc(name)}：${esc(value)}</span>`;
         }).join('');
-        return `<div class="dup-item"><div class="dlabel">${fmtTime(e.createdAt)} · ${esc(SRC[e.source] || '')}</div>${e.thumbId ? `<img data-blob="${e.thumbId}" alt="">` : '<div class="dimg">无图</div>'}<label><input type="checkbox" data-dupg="${gi}" data-delid="${e.id}">删除这张</label><div class="dup-params">${params}</div></div>`;
+        return `<div class="dup-item"><div class="dlabel">${fmtTime(e.createdAt)} · ${esc(SRC[e.source] || '')}</div>${e.thumbId ? `<img data-blob="${e.thumbId}" alt="">` : '<div class="dimg">无图</div>'}<label><input type="checkbox" data-dupg="${gi}" data-delid="${e.id}">删除这张</label><details ${loose?'open':''}><summary>正负面提示词</summary><div style="max-height:145px;overflow:auto;overflow-wrap:anywhere">${esc(e.prompt)}<hr>${esc(e.negative||'无负面')}</div></details><div class="dup-params">${params}</div></div>`;
       }).join('')}</div></section>`;
     }).join('');
-    const m = openModal(`<h3>批量检查相同画师串</h3><p class="muted">相同画师串已按组横向排列。勾选要删除的图片；删除前会把星标、备注、vibe 关联和文件夹合并到保留图片。每组至少保留一张。</p><div class="dup-groups">${groupHtml}</div><div class="m-actions"><button class="btn" data-act="close">取消</button><button class="btn pri" id="dupGroupApply">应用删除选择</button></div>`,{wide:true});
+    const m = openModal(`<h3>${loose?'二筛 · 画师组合相同':'批量检查相同画师串'}</h3><p class="muted">${loose?'包含已保留组合，权重、模型和负面词可能不同，请核对后再选。':'相同画师串已按组横向排列。'}勾选要删除的图片；删除前会把星标、备注、vibe 关联和文件夹合并到保留图片。每组至少保留一张。</p><div class="dup-groups">${groupHtml}</div><div class="m-actions"><button class="btn" data-act="close">取消</button><button class="btn pri" id="dupGroupApply">应用删除选择</button></div>`,{wide:true});
     observeThumbs(m);
+    m._resolve=resolve;
     $('#dupGroupApply',m).onclick = async () => {
+      if(loose&&!$('[data-delid]:checked',m))return closeModal(m);
+      if(loose&&!await ask('确认删除选中的图片？','不同参数的图片也会被删除。每组至少保留一张。'))return;
+      if(loose)S.dupPairs=null;
       for (let gi=0; gi<groups.length; gi++) {
         const g=groups[gi], checked=$$('[data-dupg="'+gi+'"]:checked',m).map(x=>x.dataset.delid);
         const drops=g.filter(e=>checked.includes(e.id));
+        if(loose&&!drops.length)continue;
         if(drops.length>=g.length) drops.pop();
         const keeps=g.filter(e=>!drops.includes(e));
         const keep=keeps[0] || g[0];
@@ -3078,7 +3161,7 @@ function dupGroupModal(groups) {
         const survivors=g.filter(e=>S.entries.some(x=>x.id===e.id));
         for(let i=0;i<survivors.length;i++) for(let j=i+1;j<survivors.length;j++) {
           const a=survivors[i],b=survivors[j];
-          if(!S.meta.keepPairs.includes(pairKey(a,b))) S.meta.keepPairs.push(pairKey(a,b));
+          if(!loose&&!S.meta.keepPairs.includes(pairKey(a,b))) S.meta.keepPairs.push(pairKey(a,b));
         }
       }
       await saveMeta(); closeModal(m); render(); toast('批量重复项处理完成');
@@ -3347,7 +3430,7 @@ const ACT = {
     S.robustResults=[]; render();
     for(let i=0;i<tests.length;i++){
       const t=tests[i]; const msg=toast('鲁棒测试生成中 '+(i+1)+' / '+tests.length+'：'+esc(t.name),600000);
-      try{const out=await genNAI({prompt:[base,t.prompt].filter(Boolean).join(', '),...opts,provider});S.robustResults.push({name:t.name,prompt:[base,t.prompt].filter(Boolean).join(', '),url:URL.createObjectURL(out.blob),seed:out.seed,localId:out.localId});}
+      try{const out=await genNAI({prompt:[base,t.prompt].filter(Boolean).join(', '),...opts,provider});S.robustResults.push({name:t.name,settings:opts,prompt:[base,t.prompt].filter(Boolean).join(', '),url:URL.createObjectURL(out.blob),seed:out.seed,localId:out.localId});}
       catch(err){S.robustResults.push({name:t.name,prompt:'生成失败：'+err.message,url:''});}
       msg.remove(); if(S.view==='robust')render();
     }
@@ -3510,9 +3593,11 @@ document.addEventListener('input', ev => {
   }
 });
 document.addEventListener('keydown', ev => {
+  if($('#tuneZoom')?.open)return;
+  if(!$('#tuneBox').hidden){if(ev.key==='Escape')hideTune();return}
   if (S.lb) { if (ev.key === 'Escape') S.lb.close(); if (ev.key === 'ArrowLeft') S.lb.nav(-1); if (ev.key === 'ArrowRight') S.lb.nav(1); return; }
   if (ev.key === 'Escape') { if (S.pop) closePop(); else closeModal(); return; }
-  if (S.view === 'home' && !ev.target.closest('input,textarea') && !$('#modals .mask')) {
+  if (S.view === 'home' && S.homeRows?.length && !ev.target.closest('input,textarea') && !$('#modals .mask')) {
     if (ev.key === 'ArrowLeft') fanTo(Math.round(S.homeFocus) - 1);
     if (ev.key === 'ArrowRight') fanTo(Math.round(S.homeFocus) + 1);
     if (ev.key === 'Enter') openPop(Math.round(S.homeFocus));
@@ -3794,7 +3879,7 @@ function boardPromptOf(e) {
     const raw = String(t.raw || t.n || '').trim();
     return !raw ? '' : (t.w !== 1 ? `${t.w}::${raw}::` : raw);
   }).filter(Boolean).join(', ');
-  return out || artistStringOf(e);
+  return fixArtists(out || artistStringOf(e));
 }
 function rowOptions(sel = '') {
   const rows = buildRows(S.entries).filter(r => r.key !== '__none__');
@@ -3985,7 +4070,7 @@ function coverModal(c) {
       <label class="check"><input type="checkbox" id="cvSave"> 同时存进画谱</label>
     </div>
     <div class="ed-side"><div class="ed-img" id="cvImg">${c.thumbId ? `<img data-blob="${c.thumbId}" alt="">` : `<span class="muted">${ic('image', 28)}<br>还没有封面</span>`}</div>
-      <button type="button" class="btn pri" id="cvGen">${ic('wand')}生成</button><div class="muted sm" id="cvMsg">NAI 使用 NAI 生图接口；GPT 使用 GPT 生图接口</div></div>
+      <button class="btn" data-act="tune-current">带入二改</button><button type="button" class="btn pri" id="cvGen">${ic('wand')}生成</button><div class="muted sm" id="cvMsg">NAI 使用 NAI 生图接口；GPT 使用 GPT 生图接口</div></div>
   </div>
   <div class="m-actions"><button type="button" class="btn" data-act="close">关闭</button><button type="button" class="btn pri" id="cvSet" disabled>设为封面</button></div>`, { wide: true, cls: 'editor' });
   let coverEngine = 'nai';
@@ -4016,6 +4101,8 @@ function coverModal(c) {
     } catch (err) { msg.textContent = '外观生成失败：' + err.message; }
     finally { b.disabled = false; b.classList.remove('loading'); }
   };
+  m.tuneKey=uid();
+  m.tuneSource=()=>({source:m.tuneKey,prompt:P(),engine:coverEngine,negative:$('#cvN',m).value,model:coverEngine==='gpt'?SET.gpt.model:$('#cvM',m).value,size:coverEngine==='gpt'?'1024x1536':'832x1216',blob:st.blob,seed:st.seed,note:c.data.name});
   $('#cvGen', m).onclick = async ev => {
     if (!$('#cvP', m).value.trim()) { $('#cvMsg', m).textContent = '先填写角色外观，或点「AI 根据描述写」'; return; }
     const b = ev.currentTarget, msg = $('#cvMsg', m); b.disabled = true; b.classList.add('loading');
@@ -4273,10 +4360,10 @@ function shotPrompt(b, s) {
   const positions = chars.map((c, i) => { const v = (positionLines[i] || '').split(',').map(Number); if (v.length === 2 && v.every(Number.isFinite)) return { x: clamp(v[0],0,1), y: clamp(v[1],0,1) }; return c.posX == null && c.posY == null ? null : { x: c.posX ?? 0.5, y: c.posY ?? 0.5 }; });
   if (multi) {
     const capts = chars.map(c => { const { g, rest } = splitGender(splitTags(c.tags)); const act = conflictFilter(splitTags(s.actions?.[b.characters.indexOf(c)]), rest); return dedupe([g, ...rest, ...act]).join(', '); });
-    return { prompt: dedupe([...head, ...countTags(chars), ...tail]).join(', '), chars: capts, charPositions: positions, size: SIZES[s.orientation] || SIZES.portrait };
+    return { prompt: dedupe([...head, ...countTags(chars), ...tail]).join(', '), chars: capts, charPositions: positions, size: s.size || b.size || SIZES[s.orientation] || SIZES.portrait };
   }
   const body = chars.flatMap(c => { const { rest } = splitGender(splitTags(c.tags)); return [...rest, ...conflictFilter(splitTags(s.actions?.[b.characters.indexOf(c)]), rest)]; });
-  return { prompt: dedupe([...head, ...countTags(chars), ...body, ...tail]).join(', '), chars: null, charPositions: [], size: SIZES[s.orientation] || SIZES.portrait };
+  return { prompt: dedupe([...head, ...countTags(chars), ...body, ...tail]).join(', '), chars: null, charPositions: [], size: s.size || b.size || SIZES[s.orientation] || SIZES.portrait };
 }
 
 /* ================= 分镜：AI 扩写 ================= */
@@ -4373,7 +4460,7 @@ async function startQueue(b, onlyIds) {
           s.imgId = uid(); s.thumbId = uid(); s.seed = r.seed; s.prompt = pr.prompt; s.charPrompts = pr.chars; s.savedId = null;
           await putBlob(s.imgId, r.blob, 'orig'); await putBlob(s.thumbId, th.blob, 'thumb');
           for (const id of old) if (id && !blobRefd(id)) await DB.del('blobs', id);
-          s.status = 'done'; ok = true;
+          s.status = 'done';s.generatedSize=pr.size; ok = true;
         } catch (err) {
           if (/\b429\b/.test(err.message) && attempt === 0) { s.err = '接口忙，10 秒后重试'; updateShotUI(b, s); await sleep(10000); continue; }
           s.status = 'err'; s.err = err.message; break;
@@ -4395,11 +4482,11 @@ async function startQueue(b, onlyIds) {
 /* ================= 分镜：界面 ================= */
 function renderStory(main) {
   if (!S.boards.length) { const b = newBoard(); S.boards.push(b); S.curBoard = b.id; }
-  if (!curBoard()) S.curBoard = [...S.boards].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0].id;
+  if (!curBoard()) S.curBoard = [...S.boards].sort((a, b) => Number(!!a.archived)-Number(!!b.archived)||(b.updatedAt || 0) - (a.updatedAt || 0))[0].id;
   const b = curBoard(); const md = SHOT_MODES[b.mode] || SHOT_MODES.film;
-  const boards = [...S.boards].sort((x, y) => y.createdAt - x.createdAt);
+  const boards = [b,...S.boards.filter(x=>x.id!==b.id&&!x.archived).sort((x,y)=>(y.updatedAt||y.createdAt)-(x.updatedAt||x.createdAt))].slice(0,4);
   main.innerHTML = `<div class="page-h"><div><h2>分镜</h2><p class="muted">写一段故事，选镜头模式，AI 拆成连续分镜并锁定角色外观，然后按队列一张张交给 NAI。</p></div></div>
-  <div class="bchips">${boards.map(x => `<span class="fchip ${x.id === b.id ? 'on' : ''}" data-act="bd-open" data-bid="${x.id}">${ic('film', 13)}${esc(x.title || (x.story ? x.story.slice(0, 10) : '未命名'))}<i>${(x.shots || []).filter(s => s.imgId).length}/${(x.shots || []).length}</i>${boards.length > 1 ? `<button class="fmenu" data-act="bd-del" data-bid="${x.id}" aria-label="删除">×</button>` : ''}</span>`).join('')}
+  <div class="bchips"><button class="btn sm" data-act="board-list">全部分镜 · ${S.boards.length} / 管理</button>${boards.map(x => `<span class="fchip ${x.id === b.id ? 'on' : ''}" data-act="bd-open" data-bid="${x.id}">${ic('film', 13)}${esc(x.title || (x.story ? x.story.slice(0, 10) : '未命名'))}<i>${(x.shots || []).filter(s => s.imgId).length}/${(x.shots || []).length}</i>${boards.length > 1 ? `<button class="fmenu" data-act="bd-del" data-bid="${x.id}" aria-label="删除">×</button>` : ''}</span>`).join('')}
     <button class="fchip add" data-act="bd-new">${ic('plus', 13)}新分镜</button></div>
   <div class="sbwrap">
     <section class="glass spanel">
@@ -4421,7 +4508,8 @@ function renderStory(main) {
         <label class="field"><span>质量词</span><input data-bf="quality" value="${esc(b.quality)}"></label>
         <label class="field"><span>负面</span><textarea class="auto" rows="2" data-bf="negative">${esc(b.negative)}</textarea></label>
         <div class="f2"><label class="field"><span>模型</span><select data-bf="model">${SET.models.map(x => `<option value="${esc(x.api)}" ${x.api === b.model ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
-        <label class="field"><span>间隔（秒，至少 3）</span><input type="number" min="3" data-bf="interval" value="${b.interval}"></label></div>
+        <label class="field"><span>整组尺寸 · 单镜选择优先</span><select data-bf="size">${sizeMenu(b.size,'按各镜头方向')}</select></label></div>
+        <div><label class="field"><span>间隔（秒，至少 3）</span><input type="number" min="3" data-bf="interval" value="${b.interval}"></label></div>
         <div class="f2"><label class="field"><span>Vibe（统一画风）</span><select data-bf="vibeId"><option value="">不用</option>${S.vibes.filter(v => v.fileId).map(v => `<option value="${v.id}" ${b.vibeId === v.id ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
         <label class="field"><span>Vibe 强度</span><input type="number" step="0.05" min="0" max="1" data-bf="vibeStrength" value="${b.vibeStrength}"></label></div>
         <label class="check"><input type="checkbox" data-bf="fixedSeed" ${b.fixedSeed ? 'checked' : ''}> 所有镜头用同一个 seed${b.fixedSeed && b.seed != null ? `（${b.seed}）` : ''}</label>
@@ -4456,9 +4544,9 @@ function boardResult(b) {
   <div class="bbar">${progressHTML(b)}${runBtns(b)}</div>
   <div class="shots">${b.shots.map((s, i) => shotHTML(b, s, i)).join('')}<button class="shot add glass" data-act="bd-shot-add">${ic('plus', 22)}<span>加一个镜头</span></button></div>`;
 }
-function shotMedia(s) {
+function shotMedia(s,b=curBoard()) {
   const st = { idle: '待生成', pending: '排队中', run: '生成中…', err: '失败' }[s.status] || '';
-  return `<div class="smedia" style="aspect-ratio:${(SIZES[s.orientation] || SIZES.portrait).replace('x', '/')}" ${s.imgId ? `data-act="bd-lb" data-sid="${s.id}"` : ''}>
+  return `<div class="smedia" style="aspect-ratio:${(s.size||b?.size||SIZES[s.orientation] || SIZES.portrait).replace('x', '/')}" ${s.imgId ? `data-act="bd-lb" data-sid="${s.id}"` : ''}>
     ${s.thumbId ? `<img data-blob="${s.thumbId}" alt="">` : ''}
     ${s.status === 'run' ? '<div class="sload"><i></i></div>' : ''}
     ${!s.thumbId || s.status === 'run' || s.status === 'err' || s.status === 'pending' ? `<span class="sstat">${st}${s.status === 'err' && s.err ? `<small>${esc(s.err.slice(0, 120))}</small>` : ''}</span>` : ''}
@@ -4474,6 +4562,7 @@ function shotHTML(b, s, i) {
       <button class="btn xs ghost icon-btn" data-act="bd-shot-move" data-sid="${s.id}" data-d="1" ${i < b.shots.length - 1 ? '' : 'disabled'} aria-label="后移">${ic('down', 12)}</button>
       <button class="btn xs ghost icon-btn" data-act="bd-shot-del" data-sid="${s.id}" aria-label="删除">${ic('trash', 12)}</button></div>
     ${shotMedia(s)}
+    <div class="srow wrap" style="padding:8px"><select style="max-width:100%" aria-label="镜头尺寸" data-bs="${s.id}:size">${sizeMenu(s.size,'跟随整组 · '+(b.size||SIZES[s.orientation]||SIZES.portrait))}</select><button class="btn sm" data-act="tune-shot" data-sid="${s.id}">二改</button></div>
     <div class="sbody">
       <input class="scn" data-bs="${s.id}:cn" value="${esc(s.cn)}" placeholder="画面说明">
       ${b.characters.length ? `<div class="schars">${b.characters.map((c, k) => `<button class="mchip ${(s.chars || []).includes(k) ? 'on' : ''}" data-act="bd-shot-char" data-sid="${s.id}" data-k="${k}">${esc(c.name)}</button>`).join('')}</div>` : ''}
@@ -4497,7 +4586,7 @@ async function saveShot(b, s, folderId) {
   const blob = await getBlob(s.imgId); if (!blob) return;
   const e = { id: uid(), createdAt: now(), source: 'gen', star: false, prompt: s.prompt || shotPrompt(b, s).prompt, negative: b.negative, chars: s.charPrompts || [], params: { seed: s.seed ?? null, steps: s.steps ?? b.steps ?? SET.nai.steps, scale: s.scale ?? b.scale ?? SET.nai.scale, cfgRescale: s.cfgRescale ?? b.cfgRescale ?? SET.nai.cfgRescale ?? 0, sampler: s.sampler || b.sampler || SET.nai.sampler, noiseSchedule: s.noiseSchedule || b.noiseSchedule || SET.nai.noiseSchedule, ucPreset: s.ucPreset ?? b.ucPreset ?? SET.nai.ucPreset, qualityToggle: s.qualityToggle ?? b.qualityToggle ?? SET.nai.qualityToggle, modelRaw: s.model || b.model || SET.nai.model }, vibes: b.vibeId ? [{ vibeId: b.vibeId, strength: b.vibeStrength, info: 1, sig: null }] : [], tokens: [], folderId: folderId || '', note: `分镜「${b.title || ''}」第 ${b.shots.indexOf(s) + 1} 镜：${s.cn}` };
   e.tokens = tokenize(e.prompt); e.origId = s.imgId; e.thumbId = s.thumbId;
-  const th = await getBlob(s.thumbId); const bmp = await createImageBitmap(blob); e.dims = { w: bmp.width, h: bmp.height }; bmp.close?.(); void th;
+  const th = await getBlob(s.thumbId); const bmp = await createImageBitmap(blob); e.dims = { w: bmp.width, h: bmp.height }; e.params.width=bmp.width;e.params.height=bmp.height;bmp.close?.(); void th;
   e.fileHash = await sha256(await blob.arrayBuffer());
   await putEntry(e); s.savedId = e.id;
 }
@@ -4518,7 +4607,7 @@ Object.assign(ACT, {
     ev.stopPropagation(); const b = S.boards.find(x => x.id === el.dataset.bid); if (!b) return;
     if (QU.running && QU.boardId === b.id) return toast('这组正在生成，先暂停');
     if (!await ask(`删除分镜「${esc(b.title || '未命名')}」？`, '已经存进画谱的图不受影响。', [{ t: '取消', v: false }, { t: '删除', v: true, cls: 'danger' }])) return;
-    await deleteBoard(b.id); if (S.curBoard === b.id) S.curBoard = null; render();
+    clearTimeout(boardTimers.get(b.id));await deleteBoard(b.id); if (S.curBoard === b.id) S.curBoard = null; render();
   },
   'bd-expand': () => { const b = curBoard(); if (b.shots.some(s => s.imgId)) { ask('重新扩写？', '会替换现有镜头，已生成但没存进画谱的图会丢掉。', [{ t: '取消', v: false }, { t: '重新扩写', v: true, cls: 'pri' }]).then(ok => ok && expandBoard(b)); } else expandBoard(b); },
   'bd-run': () => { const b = curBoard(); const todo = b.shots.filter(s => !s.imgId || s.status === 'err'); startQueue(b, todo.length ? null : b.shots.map(s => s.id)); },
@@ -4551,6 +4640,7 @@ function boardField(t) {
     b[k] = t.type === 'checkbox' ? t.checked : (t.type === 'number' || (t.tagName === 'SELECT' && k === 'ucPreset')) ? (t.value === '' ? null : +t.value) : t.value;
     if (k === 'fixedSeed' && !t.checked) b.seed = null;
     if (['multiCharacter','qualityToggle','steps','scale','cfgRescale','sampler','noiseSchedule','ucPreset'].includes(k)) b.shots.forEach(s => refreshFinalPrompt(b, s));
+    if(k==='size'){boardSaveSoon(b);renderStory($('#main'));observeThumbs();return true}
     if (k === 'mode') { boardSaveSoon(b); renderStory($('#main')); return true; }
     if (['artist', 'quality', 'setting'].includes(k)) b.shots.forEach(s => refreshFinalPrompt(b, s));
   } else if (t.dataset.bc) {
@@ -4560,7 +4650,7 @@ function boardField(t) {
   } else if (t.dataset.bs) {
     const [sid, f] = t.dataset.bs.split(':'); const s = b.shots.find(x => x.id === sid); if (!s) return true;
     if (f.startsWith('act')) (s.actions ||= {})[f.slice(3)] = t.value; else s[f] = t.type === 'checkbox' ? t.checked : (t.type === 'number' || f === 'ucPreset') ? (t.value === '' ? null : +t.value) : t.value;
-    if (f === 'orientation') { const m = $(`.shot[data-sid="${s.id}"] .smedia`); if (m) m.style.aspectRatio = SIZES[s.orientation].replace('x', '/'); }
+    if (f === 'orientation'||f==='size') { const sel=$('[data-bs="'+s.id+':size"]');if(sel)sel.options[0].textContent='跟随整组 · '+(b.size||SIZES[s.orientation]||SIZES.portrait);const m = $(`.shot[data-sid="${s.id}"] .smedia`); if (m) m.style.aspectRatio = (s.size||b.size||SIZES[s.orientation]||SIZES.portrait).replace('x', '/'); }
     refreshFinalPrompt(b, s);
   } else return false;
   boardSaveSoon(b); return true;
@@ -4581,6 +4671,290 @@ document.addEventListener('change', async ev => {
 document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('gparams')) S.bdParams = ev.target.open; }, true);
 
 /* ================= 启动 ================= */
+// Only normalize artist syntax; keep digits within artist names.
+function fixArtists(value){
+  const text=String(value??'')
+    .replace(/(-?\d+(?:\.\d+)?)\s*[:：]{1,2}\s*🧑‍🎨\s*[:：]?/gu,'$1::artist:')
+    .replace(/[:：]?🧑‍🎨\s*[:：]?/gu,'artist:')
+    .replace(/(?<![\w])(?:(?:artist|artsit|artisit|aritst|artits)\s*[:：](?!:)\s*)+/gi,'artist:');
+  let weighted=false;
+  return text.replace(/(^|[,，\n|])([^,，\n|]*)/g,(all,sep,raw)=>{
+    let t=raw;
+    if(!weighted)t=t.replace(/^(\s*artist:[^:]+?)\s*::\s*$/i,'$1');
+    if(/^\s*-?\d+(?:\.\d+)?::/.test(t))weighted=true;
+    if(/::\s*$/.test(t)&&!/^\s*-?\d+(?:\.\d+)?::\s*$/.test(t))weighted=false;
+    return sep+t.replace(/((?:artist:|\b[a-z_])[^:]*?\d)[ \t]*::(?=[ \t]*$)/i,'$1 ::');
+  });
+}
+const trialSizes=['832x1216','1216x832','1024x1024','768x1344','1344x768','640x1536','1536x640'];
+function sizeMenu(value,label=''){
+  return (label?'<option value="">'+label+'</option>':'')+[...new Set([...trialSizes,value].filter(Boolean))].map(z=>`<option value="${esc(z)}" ${value===z?'selected':''}>${esc(z.replace('x',' × '))}</option>`).join('');
+}
+function recipeName(e){return S.meta.artistNames?.[groupKey(e)]||e.note||artistsOf(e).map(a=>a.n).join(' · ')||e.prompt?.slice(0,52)||'未命名'}
+function recipePicker(type,ids){
+ const all=S.entries.filter(e=>e.prompt?.trim()&&(type!=='wish'||e.wish!==false));
+ return `<section class="rcpick" data-picker-kind="${type}"><div class="row-inline"><b>${type==='wish'?'调整已有画师串':'画师串 · 可多选'}</b><button class="btn xs" data-act="rc-clear">清空</button></div>
+ <input type="search" class="rcquery" placeholder="搜画风名、画师或备注"><div class="rcgrid">${all.sort((a,b)=>Number(ids.includes(b.id))-Number(ids.includes(a.id))||b.createdAt-a.createdAt).map(e=>`<div class="rcline ${ids.includes(e.id)?'chosen':''}" data-rid="${e.id}">
+ ${e.thumbId?`<button data-act="rc-large" data-id="${e.id}" aria-label="放大示意图"><img data-blob="${e.thumbId}" alt=""></button>`:'<small>文字</small>'}
+ <button class="rcname" data-act="rc-select" aria-pressed="${ids.includes(e.id)}"><strong>${esc(recipeName(e))}</strong><small>${esc([entryModel(e),artistsOf(e).map(x=>x.n).join(' · ')||e.prompt.slice(0,52)].filter(Boolean).join('　'))}</small></button></div>`).join('')||'<small>暂无可用画师串</small>'}</div><small class="rcsummary muted">${esc(ids.map(byId).filter(Boolean).map(recipeName).join('、')||'未选择')}</small></section>`;
+}
+function selectRecipe(el,clear=false){
+ const box=el.closest('.rcpick'),type=box.dataset.pickerKind,row=el.closest('.rcline'),id=row?.dataset.rid;
+ if(type==='wish'){
+   S.wishBaseEntryId=clear||S.wishBaseEntryId===id?'':id;
+   const sel=$('#wishBaseSelect');sel.value=S.wishBaseEntryId;
+   const prev=$('.wish-base-preview',sel.parentElement);if(prev)prev.remove();
+ }else{
+   const sel=$('#robustLibrary');
+   for(const o of sel.options)if(clear||o.value===id)o.selected=!clear&&!o.selected;
+   sel.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ const ids=type==='wish'?[S.wishBaseEntryId]:SET.robust.libraryEntryIds;
+ for(const line of $$('.rcline',box)){
+   const on=ids.includes(line.dataset.rid);line.classList.toggle('chosen',on);$('.rcname',line).setAttribute('aria-pressed',on);
+ }
+ $('.rcsummary',box).textContent=ids.map(byId).filter(Boolean).map(recipeName).join('、')||'未选择';
+}
+function secondScreen(list){
+ const ids=new Set(list.map(e=>e.id)),groups=new Map();
+ for(const e of S.entries){
+  const names=artistsOf(e).map(a=>a.n).sort();
+  if(!names.length)continue;
+  const key=JSON.stringify(names);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(e);
+ }
+ const matches=[...groups.values()].filter(g=>g.length>1&&g.some(e=>ids.has(e.id)));
+ if(!matches.length)return toast('没有找到画师组合相同的其他串');
+ return dupGroupModal(matches,true);
+}
+function boardList(){
+ const m=openModal(`<div class="ed-head"><h3>全部分镜 · ${S.boards.length}</h3><button class="btn sm" data-act="close">关闭</button></div><input id="boardSearch" placeholder="搜索标题或故事"><div id="boardRows"></div>`);
+ const draw=()=>{
+  const query=$('#boardSearch',m).value.trim().toLowerCase();
+  $('#boardRows',m).innerHTML=[...S.boards].sort((a,b)=>Number(!!a.archived)-Number(!!b.archived)||(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt)).filter(b=>(b.title+' '+b.story).toLowerCase().includes(query)).map(b=>`<div class="boardline" data-board="${b.id}"><button data-bop="open">${b.archived?'已归档 · ':''}${esc(b.title||b.story?.slice(0,20)||'未命名')}<small>${b.shots.length} 镜 · ${fmtTime(b.createdAt)}</small></button><button class="btn xs" data-bop="rename">改名</button><button class="btn xs" data-bop="archive">${b.archived?'恢复':'归档'}</button><button class="btn xs danger" data-bop="delete">删除</button></div>`).join('')||'无匹配分镜';
+ };
+ $('#boardSearch',m).oninput=draw;
+ $('#boardRows',m).onclick=async ev=>{
+   const btn=ev.target.closest('[data-bop]');if(!btn)return;
+   const b=S.boards.find(x=>x.id===btn.closest('[data-board]').dataset.board);if(!b)return;
+   const op=btn.dataset.bop;
+   if(op==='open'){S.curBoard=b.id;closeModal(m);render();return}
+   if(op==='delete'){closeModal(m);return ACT['bd-del']({dataset:{bid:b.id}},ev)}
+   if(op==='rename'){const name=await promptText('分镜标题',b.title||'');if(!name?.trim())return;b.title=name.trim()}
+   if(op==='archive'){
+     b.archived=!b.archived;
+     if(b.archived&&b.id===S.curBoard)S.curBoard=S.boards.find(x=>!x.archived)?.id||b.id;
+   }
+   clearTimeout(boardTimers.get(b.id));await putBoard(b);draw();render();
+ };draw();
+}
+Object.assign(ACT,{
+ 'rc-select':el=>selectRecipe(el),'rc-clear':el=>selectRecipe(el,true),
+ 'rc-large':async el=>{const e=byId(el.dataset.id);openImagePreview(await blobURL(e.origId||e.thumbId),esc(recipeName(e)))},
+ 'home-star':()=>{S.homeStar=!S.homeStar;S.homeFocus=0;render()},
+ 'board-list':boardList,
+ 'second-scan':el=>secondScreen(el.dataset.scope==='all'?S.entries:S.selectMode&&S.selected.size?[...S.selected].map(byId).filter(Boolean):filteredEntries()),
+ 'recent-scan':()=>secondScreen((S.lastImport||[]).map(byId).filter(Boolean))
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.classList.contains('rcquery'))for(const row of $$('.rcline',t.closest('.rcpick'))){
+   const a=byId(row.dataset.rid);row.hidden=!normTag([recipeName(a),a.prompt,a.note].join(' ')).includes(normTag(t.value));
+ }
+});
+document.addEventListener('mouseover',ev=>{
+ const img=ev.target.closest?.('.rcline img');if(!img?.src||!matchMedia('(hover:hover)').matches)return;
+ const pop=document.createElement('img');pop.className='rczoom';pop.src=img.src;
+ const r=img.getBoundingClientRect();
+ pop.style.left=(r.right+258<innerWidth?r.right+10:r.left-248)+'px';
+ pop.style.top=clamp(r.top-80,8,Math.max(8,innerHeight-316))+'px';
+ document.body.append(pop);img.addEventListener('mouseleave',()=>pop.remove(),{once:true});setTimeout(()=>pop.remove(),5000);
+});
+
+// Revision drafts live in local IndexedDB, outside the cloud library.
+let desk,deskBusy=false,deskUrls=[],deskTimer;
+function tuneDraft(data={}){
+ const engine=data.engine==='gpt'?'gpt':'nai',n=SET[engine];
+ return {engine,model:n.model,size:n.size,prompt:'',negative:engine==='nai'?n.neg||'':'',seed:null,
+   ...Object.fromEntries(Object.entries(data).filter(([k,v])=>v!==undefined&&v!==null&&['engine','model','size','prompt','negative','seed','steps','scale','sampler','cfgRescale','noiseSchedule','qualityToggle','ucPreset','chars','charPositions','multiCharacter','refs','folderId','wish','localId','imageId','note'].includes(k)))};
+}
+function indexDraft(e){
+ const p=e.params||{},model=modelApi(entryModel(e));
+ return tuneDraft({...p,model:SET.models.some(x=>x.api===model)?model:undefined,engine:model==='GPT'?'gpt':'nai',
+   size:p.width&&p.height?p.width+'x'+p.height:undefined,prompt:e.prompt,negative:e.negative,refs:e.vibes,chars:e.chars?.length?e.chars:e.charPrompts?.split('\n'),multiCharacter:e.multiCharacter,charPositions:typeof e.charPositions==='string'?e.charPositions.split('\n').map(l=>{const [x,y]=l.split(',').map(Number);return Number.isFinite(x+y)?{x,y}:null}):e.charPositions,folderId:e.folderId,wish:e.wish,imageId:e.origId||e.thumbId,note:recipeName(e)});
+}
+function storeDesk(){
+ clearTimeout(deskTimer);
+ return DB.kvSet('tuning-desk-v1',desk).catch(()=>toast('本机未能保存调试记录，请及时保存图片'));
+}
+function keepStep(label,d,generated=false){
+ const v={id:uid(),label,d:structuredClone(d),generated,thread:desk.thread};
+ desk.steps.push(v);desk.active=v.id;desk.d=structuredClone(d);return v;
+}
+async function startTune(data){
+ if(deskBusy){$('#tuneBox').hidden=false;return toast('二改正在处理上一轮，请稍后')}
+ if(!desk)desk=await DB.kvGet('tuning-desk-v1',null)||{steps:[],d:tuneDraft(),chat:[],message:''};
+ if(data){
+  const d=tuneDraft(data);if(d.engine==="nai"){d.prompt=fixArtists(d.prompt);d.negative=fixArtists(d.negative)}
+  if(data.blob&&!d.localId)d.localId=localIds.get(data.blob);
+  if(desk.d.prompt&&JSON.stringify(desk.d)!==JSON.stringify(desk.steps.find(v=>v.id===desk.active)?.d))keepStep('草稿',desk.d);
+  desk.status='';desk.source=data.source;desk.thread=uid();desk.message='';keepStep(d.note||'起点',d);storeDesk();
+ }
+ $('#tuneBox').hidden=false;paintDesk();
+}
+function hideTune(){ $('#tuneBox').hidden=true;deskUrls.forEach(u=>URL.revokeObjectURL(u));deskUrls=[];if(desk)storeDesk() }
+async function draftBlob(d){
+ if(d.localId){const p=await vault('photos','get',d.localId);if(p?.blob)return p.blob}
+ if(d.imageId)return getBlob(d.imageId);
+}
+async function tuneImage(el,d){
+ try{const blob=await draftBlob(d);if(!blob||!el.isConnected||$('#tuneBox').hidden)return;
+ const url=URL.createObjectURL(blob);deskUrls.push(url);el.src=url;el.hidden=false;
+ el.onclick=ev=>{ev.stopPropagation();const dialog=$('#tuneZoom');$('img',dialog).src=url;dialog.showModal()}}catch{}
+}
+function tuneSize(d){return d.engine==='gpt'?['1024x1536','1536x1024','1024x1024']:trialSizes}
+function paintDesk(){
+ const box=$('#tuneBox');if(box.hidden)return;
+ deskUrls.forEach(u=>URL.revokeObjectURL(u));deskUrls=[];
+ const d=desk.d,gpt=d.engine==='gpt',active=desk.steps.find(x=>x.id===desk.active);
+ const opts=(arr,v)=>[...new Set([...arr,v].filter(Boolean))].map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+ const chat=desk.chat.filter(x=>x.thread===desk.thread);
+ box.innerHTML=`<div class="ed-head"><b>二改 · 调试画风</b><button class="btn xs" data-tune="blank">新草稿</button><button class="btn sm" data-tune="hide">收起</button></div>
+ <div class="tuneBody">
+ <div class="tuneStrip">${desk.steps.map((v,i)=>`<div class="tuneStep ${v===active?'chosen':''}"><img hidden alt="放大"><button type="button" data-tune="step" data-i="${i}">${i+1} · ${esc(v.label)}</button></div>`).join('')}</div>
+ <small class="muted">点版本名回到该轮，点图放大。历史仅存本机。</small>
+ <div class="tunePair"><img hidden id="tuneImg" alt="当前参考图"><div><textarea rows="5" data-draft="prompt" placeholder="正面提示词，或从画师串、分镜等页面带入">${esc(d.prompt)}</textarea>
+ ${gpt?'':`<textarea rows="2" data-draft="negative" placeholder="负面提示词">${esc(d.negative)}</textarea>`}</div></div>
+ <div class="tuneFields"><select data-draft="engine"><option value="nai">NAI</option><option value="gpt" ${gpt?'selected':''}>GPT</option></select>
+ <select data-draft="size">${opts(tuneSize(d),d.size)}</select>
+ ${gpt?`<small>${esc(SET.gpt.model)}</small>`:`<input data-draft="seed" type="number" min="0" placeholder="随机种子" value="${esc(d.seed??'')}">`}</div>
+ ${gpt?'':`<details><summary>参数 · ${esc(modelLabel(d.model))} · ${d.refs?.filter(x=>x.vibeId).length||0} 个 Vibe</summary>
+ <select data-draft="model">${opts(SET.models.map(m=>m.api),d.model)}</select>
+ <div class="tuneFields">${['steps','scale','cfgRescale'].map(k=>`<label>${k}<input type="number" step="any" data-draft="${k}" value="${esc(d[k]??SET.nai[k])}"></label>`).join('')}</div>
+ ${d.chars?.length?`<small>角色提示词 · 每行一个</small><textarea data-draft="chars">${esc(d.chars.join('\n'))}</textarea>`:''}
+ </details>`}
+ <div class="tuneChat">${chat.map(x=>`<p><b>${x.user?'我':'AI'}</b>　${esc(x.text)}</p>`).join('')}</div>
+ <textarea rows="2" id="tuneMsg" placeholder="例如：保留脸型，眼睫毛淡一点，先说说怎么调">${esc(desk.message)}</textarea>
+ <div class="row-inline"><label><input type="checkbox" id="tuneSee"> 发当前图给文字模型</label><button class="btn sm" data-tune="chat">讨论</button><button class="btn sm" data-tune="edit">改词</button></div>
+ </div>
+ <div class="tuneFoot"><small id="tuneStatus">${esc(deskBusy||desk.status||'填方向后点生图，会先改词再生成。')}</small><div class="row-inline">
+ <button class="btn pri" data-tune="run">一键生图</button>
+ <button class="btn" data-tune="save" ${!active?.generated||active.saved?'disabled':''}>${active?.saved?'已采用':'采用此图 · 新增串'}</button></div></div>`;
+ for(const img of $$('.tuneStep img',box))img.hidden=true;
+ const strip=$('.tuneStrip',box);
+ const steps=$$('.tuneStep',box);
+ steps.forEach((el,i)=>{const step=desk.steps[i];if(step.d.localId||step.d.imageId){
+  if(!step.generated&&step.label==='改词')return;
+  const img=$('img',el);if(typeof IntersectionObserver==='undefined')return;
+  const observer=new IntersectionObserver(([r])=>{if(r.isIntersecting){observer.disconnect();tuneImage(img,step.d)}},{root:strip});observer.observe(el);
+ }});
+ const chosen=$('.chosen',strip);if(chosen)strip.scrollLeft=chosen.offsetLeft-strip.offsetLeft-50;
+ tuneImage($('#tuneImg'),d);
+ const log=$('.tuneChat',box);log.scrollTop=log.scrollHeight;
+ box.oninput=ev=>{
+  const t=ev.target,k=t.dataset.draft;
+  if(t.id==='tuneMsg')desk.message=t.value;
+  if(k){
+   d[k]=t.type==='number'?(t.value===''?null:+t.value):k==='chars'?t.value.split('\n'):t.value;
+   if(k==='engine'){d.model=SET[d.engine].model;d.size=SET[d.engine].size;paintDesk()}
+  }
+  clearTimeout(deskTimer);deskTimer=setTimeout(storeDesk,300);
+ };
+ box.onclick=e=>{const b=e.target.closest('[data-tune]');if(b)tuneAction(b.dataset.tune,+b.dataset.i)};
+}
+async function talkTune(edit){
+ if(!aiReady())throw Error('请先配置文字 API');
+ const d=desk.d,msg=desk.message.trim();if(!msg)throw Error('请填写调整方向');
+ let image=null;
+ if($('#tuneSee').checked){
+  const blob=await draftBlob(d);if(!blob)throw Error('当前版本没有图片');
+  image={mime:'image/jpeg',b64:await blobToB64((await makeThumb(blob,1100,'image/jpeg')).blob)};
+ }
+ const context={engine:d.engine,prompt:d.prompt,negative:d.negative,history:desk.chat.filter(x=>x.thread===desk.thread).slice(-12),request:msg};
+ const j=parseJSONLoose(await aiChat([{role:'system',content:'你是画风调试助手。只改用户要求的部分，保留画师原名和数字，NAI 权重格式为 0.8::artist:name ::。用中文简短回应。'+(edit?'返回 JSON {"reply":"改动说明","prompt":"完整正面","negative":"完整负面"}。':'仅讨论，不改词，返回 JSON {"reply":"建议"}。')},{role:'user',content:JSON.stringify(context)}],{image,json:true}));
+ if(edit&&!j.prompt?.trim())throw Error('没有收到完整提示词');
+ if(!edit&&!j.reply)throw Error('没有收到讨论回复');
+ desk.chat.push({thread:desk.thread,user:true,text:msg},{thread:desk.thread,text:j.reply||'已修改'});
+ desk.message='';
+ if(edit){
+  if(JSON.stringify(d)!==JSON.stringify(desk.steps.find(x=>x.id===desk.active)?.d))keepStep('改前',d);
+  keepStep('改词',{...d,prompt:d.engine==='nai'?fixArtists(j.prompt):j.prompt,negative:fixArtists(j.negative??d.negative)});
+ }
+}
+async function runTune(){
+ const d=structuredClone(desk.d);
+ if(!d.prompt.trim())throw Error('请先写提示词');
+ let blob;
+ if(d.engine==='gpt'){d.model=SET.gpt.model;blob=await genGPT({prompt:d.prompt,size:d.size})}
+ else{
+  d.prompt=fixArtists(d.prompt);d.negative=fixArtists(d.negative);
+  const vibes=[];
+  for(const ref of d.refs||[]){
+   if(!ref.vibeId)continue;
+   const enc=await getVibeEncoding(S.vibes.find(v=>v.id===ref.vibeId),d.model);
+   if(!enc)throw Error('所选模型缺少 Vibe 编码，请换回原模型');
+   vibes.push({enc,strength:ref.strength,info:ref.info});
+  }
+  for(const k of ['steps','scale','sampler','noiseSchedule','cfgRescale','qualityToggle','ucPreset'])d[k]??=SET.nai[k];
+  const out=await genNAI({...d,vibes});blob=out.blob;d.seed=out.seed;
+ }
+ d.imageId=null;d.localId=localIds.get(blob);if(!d.localId)throw Error('无法保存本机版本，请检查存储空间');
+ const step=keepStep('出图',d,true);step.thread=desk.thread;
+}
+async function adoptTune(){
+ const v=desk.steps.find(x=>x.id===desk.active);
+ if(!v?.generated||v.saved)return;
+ const d=v.d,blob=await draftBlob(d);if(!blob)throw Error('本地图库里已找不到这张图');
+ const [width,height]=d.size.split('x').map(Number);
+ const params={width,height,modelRaw:d.model};
+ if(d.engine==='nai')for(const k of ['seed','steps','scale','cfgRescale','sampler','noiseSchedule','qualityToggle','ucPreset'])params[k]=d[k];
+ const e={id:uid(),createdAt:now(),star:false,source:'gen',params,prompt:d.prompt,negative:d.engine==='nai'?d.negative:'',tokens:tokenize(d.prompt),vibes:d.engine==='nai'?d.refs||[]:[],chars:d.engine==='nai'?d.chars||[]:[],folderId:d.folderId||'',note:d.note||'二改',wish:d.wish!==false};
+ e.charPrompts=e.chars.join('\n');e.multiCharacter=!!e.chars.length;e.charPositions=(d.charPositions||[]).map(p=>p?p.x+','+p.y:'').join('\n');
+ await attachImage(e,blob);await putEntry(e);v.saved=e.id;
+ if(S.view==='library')refreshList();else if(S.view==='home')render();
+ toast('已新增画师串，原串保留');
+}
+async function tuneAction(op,i){
+ if(op==='hide')return hideTune();
+ if(deskBusy)return;
+ if(op==='blank')return startTune({});
+ if(op==='step'){
+  const v=desk.steps[i];if(desk.d.prompt&&JSON.stringify(desk.d)!==JSON.stringify(desk.steps.find(x=>x.id===desk.active)?.d))keepStep('草稿',desk.d);desk.d=structuredClone(v.d);desk.thread=v.thread;desk.active=v.id;desk.status='';desk.message='';paintDesk();storeDesk();return;
+ }
+ deskBusy=op==='save'?'正在加入画师串…':op==='run'?'生成中，可收起继续操作…':'正在讨论…';
+ $('#tuneStatus').textContent=deskBusy;
+ for(const t of $$('#tuneBox input,#tuneBox textarea,#tuneBox select,#tuneBox button:not([data-tune="hide"])'))t.disabled=true;
+ try{
+  desk.status='';
+  if(op==='chat'||op==='edit'||(op==='run'&&desk.message.trim()))await talkTune(op!=='chat');
+  if(op==='run')await runTune();
+  if(op==='save')await adoptTune();
+  desk.status=({save:'已采用原图对应的完整参数',edit:'已改词，可继续调整或生图',chat:'已回复，可继续讨论',run:'已存入本地图库，可继续调试或采用'})[op];
+ }catch(e){desk.status='失败 · '+e.message}
+ finally{deskBusy=false;await storeDesk();if($('#tuneBox').hidden)toast(esc(desk.status));else paintDesk()}
+}
+Object.assign(ACT,{
+ 'tune-open':()=>{
+  if(!$('#tuneBox').hidden)return hideTune();
+  const modal=$$('#modals .mask').at(-1);
+  if(modal?.tuneSource&&(!desk||desk.source!==modal.tuneKey))return startTune(modal.tuneSource());
+  if(!desk&&$('#wishFull'))return ACT['tune-wish']();
+  if(!desk&&S.view==='library'&&S.openPrompts.size===1){const e=byId([...S.openPrompts][0]);if(e)return startTune(indexDraft(e))}
+  return startTune();
+ },
+ 'tune-current':el=>startTune(el.closest('.mask').tuneSource()),
+ 'tune-entry':el=>startTune(indexDraft(byId(el.dataset.id))),
+ 'tune-wish':()=>startTune({prompt:$('#wishFull').value,negative:$('#wishNegative').value,note:'许愿台'}),
+ 'tune-test':el=>{const r=S.robustResults[el.dataset.i];return startTune({...r.settings,prompt:r.prompt,seed:r.seed,localId:r.localId,note:r.name})},
+ 'tune-base':()=>startTune({...SET.robust,prompt:[...S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id)).map(e=>e.prompt),$('#robustBase').value].filter(Boolean).join(', '),negative:$('#robustNeg').value}),
+ 'tune-shot':el=>{
+   const b=curBoard(),s=b.shots.find(x=>x.id===el.dataset.sid);
+   return startTune({...b,...s,...shotPrompt(b,s),note:s.beat||'分镜',model:s.model||b.model,negative:b.negative,seed:s.seed??(b.fixedSeed?b.seed:null),imageId:s.imgId,refs:b.vibeId?[{vibeId:b.vibeId,strength:b.vibeStrength,info:1}]:[]});
+ }
+});
+
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(([r])=>document.documentElement.style.setProperty('--navOffset',Math.ceil(r.target.offsetHeight+16)+'px')).observe($('.top'));
 window.galleryReady=init();
 
 </script>
