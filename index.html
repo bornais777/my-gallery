@@ -1638,7 +1638,7 @@ function mergeLib(L, R) {
     entries: mergeColl(L.entries, R.entries), vibes: mergeColl(L.vibes, R.vibes), folders: mergeColl(L.folders, R.folders),
     cards: mergeColl(L.cards, R.cards), boards: mergeColl(L.boards, R.boards),
     tags,
-    meta: { baseOverride: { ...(R.meta?.baseOverride || {}), ...(L.meta?.baseOverride || {}) }, artistNames: { ...(R.meta?.artistNames || {}), ...(L.meta?.artistNames || {}) }, keepPairs: [...new Set([...(R.meta?.keepPairs || []), ...(L.meta?.keepPairs || [])])], tombstones: tomb },
+    meta: { indexArtists:mergeIndex(L.meta?.indexArtists,R.meta?.indexArtists), baseOverride: { ...(R.meta?.baseOverride || {}), ...(L.meta?.baseOverride || {}) }, artistNames: { ...(R.meta?.artistNames || {}), ...(L.meta?.artistNames || {}) }, keepPairs: [...new Set([...(R.meta?.keepPairs || []), ...(L.meta?.keepPairs || [])])], tombstones: tomb },
     blobs: { ...(R.blobs || {}), ...(L.blobs || {}) },
   };
 }
@@ -1657,6 +1657,7 @@ async function applyLib(M) {
     S[coll] = next;
   }
   S.tags = M.tags || S.tags;
+  if(JSON.stringify(S.meta.indexArtists)!==JSON.stringify(M.meta?.indexArtists))changed=true;
   S.meta = Object.assign({ baseOverride: {}, keepPairs: [], tombstones: {} }, M.meta || {});
   S.blobIndex = M.blobs || {};
   await DB.kvSet('tags', S.tags); await DB.kvSet('meta', S.meta); await DB.kvSet('blobIndex', S.blobIndex);
@@ -2182,7 +2183,7 @@ function renderLibrary(main) {
       <button class="btn tgl ${f.recipe ? 'on' : ''}" data-act="f-recipe" title="只显示用了 vibe 的串，不分组">${ic('vibe', 15)}配方视图</button>
       <label class="slider" title="缩略图大小">${ic('image', 15)}<input type="range" min="140" max="380" value="${SET.thumb}" data-act-input="thumb"></label>
       ${f.recipe ? '' : `<button class="btn" data-act="expand-all">全部推开</button><button class="btn" data-act="collapse-all">全部收起</button>`}
-      <button class="btn pri" data-act="quick-collect">一键解析</button><button class="btn" data-act="pack-import">导入收藏包</button>
+      <button class="btn pri" data-act="quick-collect">一键解析</button>
       <select data-filter="wish"><option value="">全部收藏</option><option value="in" ${f.wish==='in'?'selected':''}>参与许愿</option><option value="out" ${f.wish==='out'?'selected':''}>仅收藏</option></select>
       <button class="btn" data-act="import-tavern">导入酒馆画师串</button><button class="btn" data-act="view" data-v="local">本地图库</button>
       <button class="btn tgl ${S.selectMode ? 'on' : ''}" data-act="select-mode">${ic('check', 15)}多选</button><button class="btn pri" data-act="reclassify-selected">${ic('wand', 15)}去污染</button><button class="btn" data-act="classify-manual">手动分类</button>
@@ -2360,7 +2361,7 @@ function vibeCard(v, used) {
 
 /* ================= 画师索引 ================= */
 function renderArtists(main) {
-  const artists = new Map(), styles = new Map();
+  const artists = new Map(indexArtists().map(a=>[a.n,0])), styles = new Map();
   for (const e of S.entries) {
     const seenA = new Set(), seenS = new Set();
     for (const a of artistsOf(e)) { artists.set(a.n, (artists.get(a.n) || 0) + 1); seenA.add(a.n); }
@@ -2372,9 +2373,9 @@ function renderArtists(main) {
   const groups = new Map();
   for (const [n, c] of [...data].sort((a, b) => a[0].localeCompare(b[0]))) { const L = /^[a-z]/i.test(n) ? n[0].toUpperCase() : '#'; if (!groups.has(L)) groups.set(L, []); groups.get(L).push([n, c]); }
   const isStyle = S.artistTab === 'style';
-  main.innerHTML = `<div class="page-h"><div><h2>${isStyle ? '风格词索引' : '画师索引'}</h2><p class="muted">${isStyle ? styles.size + ' 个风格词 · 按关联画师串数量统计，点击可查看包含该词的收藏' : artists.size + ' 位画师 · 名字统一成小写，下划线换成空格。点名字只看这位画师的串。'}</p></div>${isStyle ? '<button class="btn" data-act="style-index-add">＋添加风格词</button>' : ''}</div>
+  main.innerHTML = `<div class="page-h"><div><h2>${isStyle ? '风格词索引' : '画师索引'}</h2><p class="muted">${isStyle ? styles.size + ' 个风格词 · 按关联画师串数量统计，点击可查看包含该词的收藏' : artists.size + ' 位画师 · 数字为关联画师串数量。独立导入的画师可点击复制或设置许愿。'}</p></div>${isStyle ? '<button class="btn" data-act="style-index-add">＋添加风格词</button>' : '<button class="btn pri" data-act="pack-import">导入画师包</button>'}</div>
   <div class="seg-tabs"><button class="btn ${!isStyle ? 'pri' : ''}" data-act="artist-index-tab" data-tab="artist">画师索引</button><button class="btn ${isStyle ? 'pri' : ''}" data-act="artist-index-tab" data-tab="style">风格词索引</button></div>
-  ${data.size ? [...groups].map(([L, arr]) => `<section class="aidx glass"><h3>${L}</h3><div class="chips">${arr.map(([n, c]) => `<button class="chip ${isStyle ? 'style' : 'artist'} big" data-act="${isStyle ? 'style-filter' : 'artist-filter'}" data-n="${esc(n)}">${esc(n)}<i>${c}</i></button>`).join('')}</div></section>`).join('') : emptyState(isStyle ? '还没有已分类的风格词' : '还没有认出的画师')}`;
+  ${data.size ? [...groups].map(([L, arr]) => `<section class="aidx glass"><h3>${L}</h3><div class="chips">${arr.map(([n, c]) => `<button class="chip ${isStyle ? 'style' : 'artist'} big" data-act="${isStyle ? 'style-filter' : 'artist-info'}" data-n="${esc(n)}">${esc(n)}<i>${c}</i></button>`).join('')}</div></section>`).join('') : emptyState(isStyle ? '还没有已分类的风格词' : '还没有认出的画师')}`;
 }
 
 /* ================= 查重 ================= */
@@ -2466,8 +2467,9 @@ async function generateWish() {
   const axes={};$$('[data-waxis]').forEach(x=>axes[x.dataset.waxis]=+x.value);S.wishAxes={...S.wishAxes,...axes};
   const artistCounts=new Map(),styleCounts=new Map();
   for(const e of S.entries){if(e.wish===false)continue;for(const a of artistsOf(e))artistCounts.set(a.n,(artistCounts.get(a.n)||0)+1);const seen=new Set();for(const t of e.tokens||[])if(catOf(t)==='style')seen.add(t.n);for(const n of seen)styleCounts.set(n,(styleCounts.get(n)||0)+1);}
+  for(const a of indexArtists())if(a.wish&&!artistCounts.has(a.n))artistCounts.set(a.n,0);
   const words=normTag(idea).split(/\\s+/).filter(x=>x.length>1),score=(n,c)=>words.reduce((v,w)=>v+(n.includes(w)?2:0),0)+Math.min(1,c/10);
-  const artists=[...artistCounts].sort((a,b)=>score(b[0],b[1])-score(a[0],a[1])||b[1]-a[1]).slice(0,220).map(([name,count])=>({name,count}));
+  const artists=[...artistCounts].sort((a,b)=>score(b[0],b[1])-score(a[0],a[1])||b[1]-a[1]).slice(0,220+indexArtists().filter(a=>a.wish).length).map(([name,count])=>({name,count}));
   const styles=[...styleCounts].sort((a,b)=>score(b[0],b[1])-score(a[0],a[1])||b[1]-a[1]).slice(0,320).map(([name,count])=>({name,count}));
   const presets=(SET.nai.negPresets||[]).map(p=>({name:p.name,text:p.text}));
   const wait=toast((refs.length||baseEntry?.thumbId)?'正在观察已有串和参考图并定位画风…':'正在根据描述和视觉轴条分析收藏…',600000);
@@ -2775,43 +2777,69 @@ function packRows(data){
   if(!data||typeof data!=='object')return [];
   const root=data.favorites??data;
   if(Array.isArray(root))return root;
-  if(root.snap||root.tags||root.prompt||root.positivePrompt)return [root];
-  return Object.entries(root).flatMap(([k,v])=>Array.isArray(v)&&(data.favorites||['items','entries','presets','data','atlas','community','list'].includes(k))?v:[]);
+  if(root.snap||root.tags||root.prompt||root.positivePrompt||root.artist)return [root];
+  return Object.entries(root).flatMap(([k,v])=>Array.isArray(v)&&(data.favorites||['artists','items','entries','presets','data','atlas','community','list'].includes(k))?v:[]);
 }
-const packKey=e=>JSON.stringify([e.prompt,e.negative||'',entryModel(e)].map(x=>x.trim().replace(/\s*,\s*/g,',')));
-function parseFavorite(item,file){
+function indexArtists(){return (S.meta.indexArtists||[]).filter(a=>!a.removed)}
+function artistRows(item,file){
   const x=item?.snap??item;
   const str=v=>typeof v==='string'?v.trim():'';
-  const tags=x?.tags??x?.positivePrompt??x?.prompt;
-  const prompt=Array.isArray(tags)?tags.map(str).filter(Boolean).join(', '):str(tags);
-  if(!prompt||!tokenize(prompt).length)return null;
-  const src=str(x.srcTitle)||str(item.source)||str(item.codexId);
-  const modelRaw=str(x.model)||str(item.model)||(/\bv?4[.-]5\b/i.test(src)?'nai-diffusion-4-5-full':/\bv5\b/i.test(src)?'nai-diffusion-5-full':'');
-  const title=str(x.title)||str(x.name)||str(item.name);
-  return {prompt,negative:str(x.negativePrompt)||str(x.negative)||str(x.uc),params:{modelRaw},
-    note:[title,str(item.note)||str(x.note),src].filter(Boolean).join(' · '),
-    origin:{file,src,id:str(item.entryId),addedAt:str(item.addedAt),image:str(x.image).slice(0,256)}};
+  const tags=typeof x==='string'?x:x?.tags??x?.positivePrompt??x?.prompt??x?.artist??x?.name;
+  const tokens=tokenize(Array.isArray(tags)?tags.map(str).join(', '):str(tags));
+  const src=str(x?.srcTitle)||str(item?.source)||str(item?.codexId);
+  const note=[str(x?.title)||str(x?.name),str(item?.note)||str(x?.note),src].filter(Boolean).join(' · ');
+  return tokens.flatMap(t=>{
+    const raw=t.raw.replace(/^(?:artist\s*:\s*)+/i,'').trim(),n=normTag(raw);
+    if(!n||(!t.pre&&(tokens.length!==1||GENERAL.has(n)||/^(?:year\s*\d+|rating\s*:|\d+\s*(?:girl|boy)s?\b)/i.test(n))))return [];
+    return [{id:'idx:'+n,n,raw,prompt:'artist:'+raw,note,origin:{file,src,id:str(item?.entryId)},uncertain:!t.pre}];
+  });
+}
+async function saveIndexRows(rows){
+  const next=mergeIndex(rows,S.meta.indexArtists||[]);
+  await DB.kvSet('meta',{...S.meta,indexArtists:next});
+  S.meta.indexArtists=next;markDirty();render();
+}
+function mergeIndex(local=[],remote=[]){
+  const all=new Map();
+  for(const a of [...remote,...local])if(!all.has(a.id)||a.updatedAt>=all.get(a.id).updatedAt)all.set(a.id,a);
+  return [...all.values()];
+}
+function artistInfo(el){
+  const a=indexArtists().find(x=>x.n===el.dataset.n);
+  if(!a)return ACT['artist-filter'](el);
+  const count=S.entries.filter(e=>artistsOf(e).some(t=>t.n===a.n)).length;
+  const m=openModal(`<h3 style="overflow-wrap:anywhere">${esc(a.prompt)}</h3><p class="muted sm" style="overflow-wrap:anywhere">${esc(a.note)}<br>${esc(a.origin.file)}</p>
+  <p>关联画师串 ${count} 条</p>
+  <label><input type="checkbox" id="artistWish" ${a.wish?'checked':''}> 作为独立候选参与许愿</label>
+  <div class="m-actions" style="flex-wrap:wrap"><button class="btn danger" id="removeArtist">移出独立索引</button>
+  ${count?'<button class="btn" id="seeStrings">查看关联串</button>':''}
+  <button class="btn" id="copyArtist">复制画师词</button><button class="btn pri" data-act="close">完成</button></div>`);
+  $('#artistWish',m).onchange=async e=>{await saveIndexRows([{...a,wish:e.target.checked,updatedAt:now()}])};
+  $('#copyArtist',m).onclick=async()=>{try{await navigator.clipboard.writeText(a.prompt);toast('已复制')}catch{toast('请手动复制画师词')}};
+  if(count)$('#seeStrings',m).onclick=()=>{closeModal(m);S.filters.wish='';ACT['artist-filter'](el)};
+  $('#removeArtist',m).onclick=async()=>{if(await ask('移出独立索引？','已有画师串会保留，其中的画师仍会显示在索引里。')){await saveIndexRows([{id:a.id,removed:true,updatedAt:now()}]);closeModal(m)}};
 }
 async function importFavorites(files){
-  const seen=new Set(S.entries.map(packKey)),rows=[];
+  const seen=new Set(indexArtists().map(a=>a.id)),rows=[];
   let bad=0,dup=0;
   for(const file of files){
     try{
       const list=packRows(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
       if(!list.length)bad++;
       for(const item of list){
-        const row=parseFavorite(item,file.name);
-        if(!row){bad++;continue}
-        const key=packKey(row);
-        if(seen.has(key)){dup++;continue}
-        seen.add(key);rows.push(row);
+        const extracted=artistRows(item,file.name);
+        if(!extracted.length)bad++;
+        for(const row of extracted){
+          if(seen.has(row.id)){dup++;continue}
+          seen.add(row.id);rows.push(row);
+        }
       }
     }catch{bad++}
   }
   const summary='重复 '+dup+' 条 · 无效文件或条目 '+bad+' 个';
   if(!rows.length)return toast('没有新收藏 · '+summary,6000);
-  const m=openModal(`<h3>导入收藏包</h3><p class="muted sm">可导入 ${rows.length} 条 · ${summary}<br>按文字串保存，保留原词和权重，不下载外部图片。</p>
-    <div class="srow wrap"><input id="packQ" placeholder="搜画师、来源、提示词"><button class="btn sm" id="packAll">全选当前</button><button class="btn sm" id="packNone">取消当前</button></div>
+  const m=openModal(`<h3>导入画师包</h3><p class="muted sm">可导入 ${rows.length} 条 · ${summary}<br>只加入画师索引，不创建画师串。请核对标有「无前缀」的名字。</p>
+    <div class="srow wrap"><input id="packQ" placeholder="搜画师、来源"><button class="btn sm" id="packAll">全选当前</button><button class="btn sm" id="packNone">取消当前</button></div>
     <div id="packList" style="overflow:auto;max-height:43dvh;margin:12px 0"></div>
     <label><input type="checkbox" id="packWish"> 参与许愿台分析</label>
     <div class="m-actions"><button class="btn" data-act="close">取消</button><button class="btn pri" id="packGo"></button></div>`,{wide:true});
@@ -2820,7 +2848,7 @@ async function importFavorites(files){
   const current=()=>rows.filter(r=>normTag(r.note+' '+r.prompt+' '+r.origin.file).includes(normTag(el('packQ').value)));
   function draw(){
     const visible=current();
-    el('packList').innerHTML=visible.map((r,i)=>`<label style="display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere"><input type="checkbox" data-pick="${i}" ${chosen.has(r)?'checked':''}><span><b>${esc(r.note||r.origin.file)}</b><br><small>${esc(r.prompt)}</small></span></label>`).join('')||'没有匹配的条目';
+    el('packList').innerHTML=visible.map((r,i)=>`<label style="display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere"><input type="checkbox" data-pick="${i}" ${chosen.has(r)?'checked':''}><span><b>${esc(r.prompt)}${r.uncertain?" · 无前缀":""}</b><br><small>${esc(r.note||r.origin.file)}</small></span></label>`).join('')||'没有匹配的条目';
     el('packList').onchange=({target:t})=>{const r=visible[t.dataset.pick];t.checked?chosen.add(r):chosen.delete(r);update()};
     update();
   }
@@ -2829,19 +2857,13 @@ async function importFavorites(files){
   el('packNone').onclick=()=>{current().forEach(r=>chosen.delete(r));draw()};
   draw();
   go.onclick=async()=>{
-    const wish=el('packWish').checked,items=[...chosen],folderId=S.filters.folder&&S.filters.folder!=='__none'?S.filters.folder:'';
-    closeModal(m);go.disabled=true;
-    const t=toast('正在保存…',600000),existing=new Set(S.entries.map(packKey));
-    let n=0;
+    const wish=el('packWish').checked,existing=new Set(indexArtists().map(a=>a.id));
+    const items=[...chosen].filter(a=>!existing.has(a.id)).map(a=>({...a,wish,updatedAt:now()}));
+    go.disabled=true;
     try{
-      for(const r of items){
-        if(existing.has(packKey(r)))continue;
-        await putEntry({...r,id:uid(),createdAt:now(),source:'text',star:false,chars:[],vibes:[],tokens:tokenize(r.prompt),folderId,wish});
-        t.textContent='已保存 '+(++n)+' / '+items.length;
-      }
-      toast('已导入 '+n+' 条 · '+(wish?'参与许愿':'仅收藏'));
-    }catch{toast('保存中断，已导入 '+n+' 条，可重新选择文件补齐',6000)}
-    finally{t.remove();render()}
+      await saveIndexRows(items);
+      closeModal(m);toast('已加入索引 '+items.length+' 位画师，未创建画师串');
+    }catch{go.disabled=false;toast('保存失败，请检查浏览器存储空间')}
   };
 }
 const quickWish=()=>localStorage.getItem('huapu.quickWish')!=='off';
@@ -3190,6 +3212,7 @@ function lbIdsFor(el) {
 /* ================= 动作 ================= */
 const byId = id => S.entries.find(e => e.id === id);
 const ACT = {
+  'artist-info':artistInfo,
   'pack-import':()=>pickFile('.json,application/json',true,importFavorites),
   'quick-collect':quickOptions,
   'bulk-wish':async el=>{
