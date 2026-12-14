@@ -707,6 +707,17 @@ body{overflow-x:clip}
 #tuneZoom:not([open]){display:none}
 #tuneBox .tuneBody{flex:1 1 auto;min-height:0}
 .rcname{min-height:56px}
+.row-names .rn,.row-names small{white-space:normal;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.row-h .row-names>*{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:700px){
+ .row-h{flex-wrap:wrap;gap:4px 8px}
+ .row-h .row-names{flex:1 0 100%}
+ .row-h .count{margin-left:auto}
+ .row-h .btn{padding:0 7px}
+ .popmenu{max-height:74dvh;overflow:auto}
+ .sbwrap,.sbwrap>*,.shots,.shot,.shot .sbody,.shot .srow,.shot .srow>*{min-width:0;max-width:100%}
+ .shot .srow{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -1105,15 +1116,22 @@ function catOf(t) {
   if (GENERAL.has(t.n) || /^rating\s*:/.test(t.n)) return 'general';
   return 'pending';
 }
-function artistsOf(e) {
-  if (e.artistOverride) return e.artistOverride;
-  const seen = new Set(), out = [];
-  for (const t of e.tokens || []) if (catOf(t) === 'artist') { const n = t.n.replace(/^artist\s+/i, '').trim(); if (n && !seen.has(n)) { seen.add(n); out.push({ n, w: t.w }); } }
-  return out;
+function resolvedTokens(e){
+  if(!e.prompt||!/(?:🧑‍🎨|artsit:|artisit:|aritst:|artsit\s*:|(?:^|[,，\n|])\s*:+\s*(?:-?\d+(?:\.\d+)?::)?artist:|artist:\s*artist:)/i.test(e.prompt))return e.tokens||[];
+  return tokenize(e.prompt);
 }
-function artistStringOf(e) {
-  const artists = artistsOf(e);
-  return artists.map(a=>fixArtists(a.w!==1?`${a.w}::artist:${a.n} ::`:'artist:'+a.n)).join(', ');
+function artistsOf(e) {
+  const seen=new Set(),out=[];
+  const tokens=e.artistOverride||resolvedTokens(e).filter(t=>catOf(t)==='artist');
+  for(const t of tokens){
+    let n=String(t.n||'').replace(/^artist\s+/i,'').trim(),w=t.w??1;
+    if(/::|🧑‍🎨|^(?:artist|artsit)\s*:/i.test(n)){
+      const parsed=tokenize(n)[0];
+      if(parsed){n=parsed.n;if(parsed.w!==1)w=parsed.w}
+    }
+    if(n&&!seen.has(n)){seen.add(n);out.push({n,w})}
+  }
+  return out;
 }
 function groupKey(e) { const a = [...new Set(artistsOf(e).map(x => x.n))].sort(); return a.length ? a.join(' | ') : '__none__:' + e.id; }
 function buildRows(list) {
@@ -2580,7 +2598,7 @@ async function reviseWish(){
     const j=parseJSONLoose(await aiChat([{role:'system',content:system},{role:'user',content:user}],{json:true,image}));
     if(!j.prompt)throw new Error('模型没有返回新的正面提示词');
     (w.revisionHistory||=[]).push({prompt,negative,note:j.note||instruction});
-    w.prompt=String(j.prompt);w.negativePrompt=String(j.negative_prompt??negative);w.revisionNote=j.note||instruction;S.wishRevision=instruction;wait.remove();render();toast('已生成新一版提示词，可继续二修');
+    w.prompt=fixArtists(j.prompt);w.negativePrompt=fixArtists(j.negative_prompt??negative);w.revisionNote=j.note||instruction;S.wishRevision=instruction;wait.remove();render();toast('已生成新一版提示词，可继续二修');
   }catch(err){wait.remove();toast('二次调整失败：'+esc(err.message),6000);}
 }
 
@@ -2963,7 +2981,7 @@ async function quickCollect(files){
     }catch{bad++}
   }
   t.remove();
-  if(ok)S.lastImport=batch;
+  if(ok){S.lastImport=batch;offerScreen()}
   if(ok&&S.view==='library')render();else if(ok&&S.view==='home')render()
   toast('已收藏 '+ok+' 张 · 重复 '+dup+' 张'+(bad?' · '+bad+' 张未读取到有效参数，请使用原始 PNG':''),6000);
   return {ok,dup,bad};
@@ -3092,6 +3110,7 @@ async function addImages(files) {
   await nameNewArtistGroups(added);
   if(added.length){S.lastImport=added.map(e=>e.id);if(S.view==="library")render()}
   await checkDups(added);
+  if(added.length)offerScreen();
   if (cardFiles.length) {
     S.view = 'cards';
     if (lastCard) { S.curCard = lastCard.id; S.cardTab = 'base'; }
@@ -3868,13 +3887,13 @@ const APPEAR_SYS = `把角色设定转换成 NovelAI（Danbooru 风格）标签�
 规则：英文小写，逗号分隔，空格不用下划线。tags 第一个是性别计数（1girl/1boy/1other），然后写发色发型、瞳色、肤色、体型、标志性服装和配饰、种族特征（猫耳、角等）。不要写画师名和质量词。描述里没提到的外观不要编造，可以按设定合理补全服装。`;
 async function aiAppearance(text) { const t = await aiChat([{ role: 'system', content: APPEAR_SYS }, { role: 'user', content: String(text).slice(0, 6000) }]); return parseJSONLoose(t); }
 function artistStringOf(e) {
-  return compTokens(e).map(t => t.c === 'artist' ? (t.w !== 1 ? `${t.w}::artist:${t.n}::` : `artist:${t.n}`) : (t.w !== 1 ? `${t.w}::${t.n}::` : t.n)).join(', ');
+  return fixArtists(compTokens(e).map(t => t.c === 'artist' ? (t.w !== 1 ? `${t.w}::artist:${t.n}::` : `artist:${t.n}`) : (t.w !== 1 ? `${t.w}::${t.n}::` : t.n)).join(', '));
 }
 function boardPromptOf(e) {
   if (!e) return '';
   // 分镜从画谱选取时只带入可复用的画师、画风和通用质量词；
   // 人物、服装、姿势、地点、构图等场景词留在原条目中，不污染后续所有分镜。
-  const keep = (e.tokens || []).filter(t => ['artist', 'style', 'general'].includes(catOf(t)));
+  const keep = resolvedTokens(e).filter(t => ['artist', 'style', 'general'].includes(catOf(t)));
   const out = keep.map(t => {
     const raw = String(t.raw || t.n || '').trim();
     return !raw ? '' : (t.w !== 1 ? `${t.w}::${raw}::` : raw);
@@ -4674,6 +4693,7 @@ document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('g
 // Only normalize artist syntax; keep digits within artist names.
 function fixArtists(value){
   const text=String(value??'')
+    .replace(/(^|[,，\n|])([ \t]*):{1,}\s*(?=(?:-?\d+(?:\.\d+)?::)?(?:artist|artsit)\s*:)/gi,'$1$2')
     .replace(/(-?\d+(?:\.\d+)?)\s*[:：]{1,2}\s*🧑‍🎨\s*[:：]?/gu,'$1::artist:')
     .replace(/[:：]?🧑‍🎨\s*[:：]?/gu,'artist:')
     .replace(/(?<![\w])(?:(?:artist|artsit|artisit|aritst|artits)\s*[:：](?!:)\s*)+/gi,'artist:');
@@ -4714,6 +4734,18 @@ function selectRecipe(el,clear=false){
    const on=ids.includes(line.dataset.rid);line.classList.toggle('chosen',on);$('.rcname',line).setAttribute('aria-pressed',on);
  }
  $('.rcsummary',box).textContent=ids.map(byId).filter(Boolean).map(recipeName).join('、')||'未选择';
+}
+function offerScreen(){
+ const ids=new Set(S.lastImport||[]),seen=new Set(),keys=new Set();
+ for(const e of S.entries)if(ids.has(e.id)&&artistsOf(e).length)keys.add(groupKey(e));
+ for(const e of S.entries){
+  const key=groupKey(e);if(!keys.has(key))continue;
+  if(seen.has(key)){
+   const batch=[...ids],t=toast('本批有相同画师组合　<button class="btn sm" type="button">二次查重</button>',11000);
+   $('button',t).onclick=()=>{t.remove();secondScreen(batch.map(byId).filter(Boolean))};return;
+  }
+  seen.add(key);
+ }
 }
 function secondScreen(list){
  const ids=new Set(list.map(e=>e.id)),groups=new Map();
@@ -4776,7 +4808,7 @@ document.addEventListener('mouseover',ev=>{
 let desk,deskBusy=false,deskUrls=[],deskTimer;
 function tuneDraft(data={}){
  const engine=data.engine==='gpt'?'gpt':'nai',n=SET[engine];
- return {engine,model:n.model,size:n.size,prompt:'',negative:engine==='nai'?n.neg||'':'',seed:null,
+ return {engine,model:n.model,size:n.size|| (engine==="gpt"?"1024x1536":"832x1216"),prompt:'',negative:engine==='nai'?n.neg||'':'',seed:null,
    ...Object.fromEntries(Object.entries(data).filter(([k,v])=>v!==undefined&&v!==null&&['engine','model','size','prompt','negative','seed','steps','scale','sampler','cfgRescale','noiseSchedule','qualityToggle','ucPreset','chars','charPositions','multiCharacter','refs','folderId','wish','localId','imageId','note'].includes(k)))};
 }
 function indexDraft(e){
