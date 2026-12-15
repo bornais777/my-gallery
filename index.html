@@ -795,8 +795,8 @@ const fmtTime = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.ge
 /* ================= 设置（只存本机，不同步） ================= */
 const DEF = {
   text: { provider: 'openai', base: '', key: '', model: '', visionModel: '' },
-  gpt: { mode: 'images', base: '', key: '', model: 'gpt-image-1', size: '1024x1536', stylePrompt: '' },
-  nai: { mode: 'native', base: '', key: '', model: 'nai-diffusion-4-5-full', size: '832x1216', steps: 28, scale: 3.5, cfgRescale: 0, ucPreset: 2, noiseSchedule: 'karras', qualityToggle: false, sampler: 'k_euler_ancestral', neg: 'lowres, artistic error, worst quality, bad quality, jpeg artifacts, very displeasing, watermark, signature, text', quality: 'best quality, amazing quality, very aesthetic, absurdres', defaultPrompt: '' },
+  gpt: { mode: 'auto', base: '', key: '', model: 'gpt-image-1', size: '1024x1536', stylePrompt: '' },
+  nai: { mode: 'auto', base: '', key: '', model: 'nai-diffusion-4-5-full', size: '832x1216', steps: 28, scale: 3.5, cfgRescale: 0, ucPreset: 2, noiseSchedule: 'karras', qualityToggle: false, sampler: 'k_euler_ancestral', neg: 'lowres, artistic error, worst quality, bad quality, jpeg artifacts, very displeasing, watermark, signature, text', quality: 'best quality, amazing quality, very aesthetic, absurdres', defaultPrompt: '' },
   userName: 'User',
   models: [
     { match: 'V5|5-full|diffusion-5', label: 'V5', api: 'nai-diffusion-5-full' },
@@ -819,7 +819,51 @@ const protocols={
  nai:[['native','原生 · 直接返回'],['nested','嵌套 JSON'],['simple','简化 · tag / size / token'],['stream','原生 · SSE'],['images','Images 兼容'],['task','异步任务']],
  gpt:[['images','Images 兼容'],['chat','Chat 兼容'],['sse','Chat 流式'],['json','同步 JSON'],['task','异步任务']]
 };
+// Only resolve the request shape locally. Never probe a generation endpoint.
+function resolveApi(p,k){
+ if(p.mode&&p.mode!=='auto')return p;
+ if(!p.base?.trim())throw Error('请填写生图接口地址');
+ let u;try{u=new URL(p.base.trim())}catch{throw Error('请填写完整网址，包含 https:// 或 http://')}
+ if(!/^https?:$/.test(u.protocol))throw Error('只支持 HTTP 或 HTTPS 地址');
+ const nai=k==='nai',path=u.pathname.replace(/\/+$/,''),host=u.hostname.toLowerCase();
+ const result=(mode,route,defaulted=false)=>{
+   if(route)u.pathname=route;
+   return {...p,mode,base:u.href,defaulted};
+ };
+ if(host==='chami-proxy.bornais.workers.dev'&&nai&&!path)return result('native','/image/chami');
+ if(host==='chamigpt.bornais.workers.dev'&&!nai&&(!path||path==='/v1'))return result('sse','/GPTimage/chami/v1/chat/completions');
+ if(!path)return result(nai?'native':'images',null,true);
+ if(!nai&&/\/GPTimage\/chami\/v1$/i.test(path))return result('sse',path+'/chat/completions');
+ if(!nai&&/\/GPTimage\/chami$/i.test(path))return result('sse',path+'/v1/chat/completions');
+ if(/\/v1$/i.test(path))return result('images',path+'/images/generations',true);
+ if(/\/images\/generations$/i.test(path))return result('images');
+ if(path.toLowerCase().endsWith('/api/'+(nai?'novelai':'gpt')+'/generate'))return result('task',path);
+ if(nai){
+   if(/\/(?:ai\/generate-image|image\/chami|novelai\/generate-image)$/i.test(path))return result('native');
+   if(/\/ai\/generate-image-stream$/i.test(path))return result('stream');
+   if(/\/api\/v1\/novelai$/i.test(path))return result('nested');
+   if(/\/api\/generate$/i.test(path))return result('simple');
+ }else{
+   if(/\/GPTimage\/chami\/v1\/chat\/completions$/i.test(path))return result('sse');
+   if(/\/chat\/completions$/i.test(path))return result('chat');
+   if(/\/api\/v1\/gpt$/i.test(path))return result('json');
+ }
+ throw Error('无法识别这个路径，请在「高级设置」里指定请求格式。未提交生图。');
+}
+function apiHint(k,p=SET[k]){
+ const auto=!p.mode||p.mode==='auto';
+ if(auto&&!p.base?.trim())return '自动匹配 · 可填域名或完整生图地址，识别时不发送请求';
+ try{
+  const x=resolveApi(p,k),label=protocols[k].find(([id])=>id===x.mode)?.[1]||x.mode;
+  return (auto?(x.defaulted?'默认使用':'自动匹配'):'手动指定')+' · '+label+(x.mode==='task'?' · 提交后查询进度':'');
+ }catch(e){return e.message}
+}
+function updateApiHint(k,p){
+ const hint=$('#'+k+'ApiHint');if(hint)hint.textContent=apiHint(k,p);
+ const quick=$('#'+k+'ApiAuto');if(quick)quick.hidden=p.mode==='auto';
+}
 function apiURL(p,k){
+ p=resolveApi(p,k);
  if(!p.base?.trim())throw Error('请先填写生图接口地址');
  const url=new URL(p.base.trim());
  if(!/^https?:$/.test(url.protocol))throw Error('请填写 HTTP 或 HTTPS 地址');
@@ -860,7 +904,10 @@ function legacy(k,p,m){
 const fieldsOfApi=['base','mode','key','model','modelOptions','modelsPath','interval','encodePath','streamSimple'];
 function apiSnapshot(p){return Object.fromEntries(fieldsOfApi.map(f=>[f,p[f]??(f==='modelOptions'?[]:'')]))}
 for(const k of ['nai','gpt']){
+  if(!SET[k].base&&!SET[k].key&&!SET[k].profiles&&!SET[k].formatSetup)SET[k].mode='auto';
+  SET[k].formatSetup=true;
  const p=SET[k];if(p.saved)continue;
+
  p.saved=[];
  for(const [m,x] of Object.entries(p.profiles||{})){
    if(x.base||x.key)p.saved.push({name:'历史配置 '+(p.saved.length+1),...apiSnapshot(legacy(k,x,m))});
@@ -874,11 +921,11 @@ function registerModel(id){
 function apiPanel(k){
  const p=SET[k],nai=k==='nai';
  return '<div class="srow wrap"><select aria-label="已存接口" style="max-width:100%;flex:1" data-profile="'+k+'"><option value="">载入已存接口</option>'+p.saved.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+'</option>').join('')+'</select><button class="btn sm" data-act="api-new" data-k="'+k+'">新建</button><button class="btn sm" data-act="api-save" data-k="'+k+'">保存为预设</button><button class="btn sm ghost" data-act="api-delete" data-k="'+k+'">管理</button></div>'+
- sel(k+'.mode','请求格式',protocols[k])+fld(k+'.base','生图地址','完整 POST 地址，或只填域名使用默认路径')+
- '<small class="muted">只填域名时使用 '+esc(new URL(apiURL({...p,base:'https://example.invalid'},k)).pathname)+'。自定义路径请填完整地址。返回内容自动识别。</small>'+
+ fld(k+'.base','生图地址','https://… 或完整生图地址')+
+ '<div class="srow wrap"><small class="muted" style="flex:1" aria-live="polite" id="'+k+'ApiHint">'+esc(apiHint(k))+'</small><button class="btn xs" id="'+k+'ApiAuto" data-act="api-auto" data-k="'+k+'" '+(p.mode==='auto'?'hidden':'')+'>改用自动匹配</button></div>'+
  fld(k+'.key','API Key','','password')+
  fld(k+'.model','模型名','可直接输入模型 ID')+'<div id="'+k+'Picker">'+modelPicker(k)+'</div><div class="srow wrap"><button class="btn" data-act="api-pull" data-k="'+k+'">拉取模型</button><button class="btn" data-act="api-apply" data-k="'+k+'">保存当前设置</button></div>'+
- '<details><summary>可选路径与请求设置</summary>'+fld(k+'.modelsPath','同域模型路径','默认 /v1/models')+(nai?fld('nai.encodePath','Vibe 编码路径','默认 /ai/encode-vibe')+fld('nai.interval','最短请求间隔（秒）','0','number','min="0"')+'<label class="check"><input type="checkbox" data-set="nai.streamSimple" '+(p.streamSimple?'checked':'')+'> 简化格式使用分段 JSON</label>':'')+'</details>';
+ '<details><summary>高级设置 · 请求格式与路径</summary>'+sel(k+'.mode','请求格式',[['auto','自动匹配（推荐）'],...protocols[k]])+'<small class="muted">只填域名时，NAI 默认用原生接口，GPT 默认用 Images。以 /v1 结尾默认用 Images。特殊中转请填完整地址并指定格式。不会依次尝试多个接口。</small>'+fld(k+'.modelsPath','同域模型路径','默认 /v1/models')+(nai?fld('nai.encodePath','Vibe 编码路径','默认 /ai/encode-vibe')+fld('nai.interval','最短请求间隔（秒）','0','number','min="0"')+'<label class="check"><input type="checkbox" data-set="nai.streamSimple" '+(p.streamSimple?'checked':'')+'> 简化格式使用分段 JSON</label>':'')+'</details>';
 }
 async function pullImageModels(el){
  const k=el.dataset.k,p={...SET[k]};el.disabled=true;
@@ -895,7 +942,7 @@ async function pullImageModels(el){
  }catch(e){toast('拉取失败，可手填模型名。'+esc(e.message))}finally{el.disabled=false}
 }
 async function imageResponse(r){
- if(!r.ok)throw await apiErr(r,'生图 ');
+ if(!r.ok){const error=await apiErr(r,'生图 ');error.submitStatus=r.status;throw error}
  const u=new Uint8Array(await r.arrayBuffer()),ct=r.headers.get('content-type')?.split(';')[0]||'';
  if(u[0]===80&&u[1]===75)return new Blob([await unzipFirst(u)],{type:'image/png'});
  const mime=u[0]===137?'image/png':u[0]===255?'image/jpeg':u[0]===71?'image/gif':u[0]===82?'image/webp':ct;
@@ -939,21 +986,22 @@ function modelPicker(k){
 }
 async function pollGeneration(p,kind,body){
  const submit=apiURL(p,kind==='novelai'?'nai':'gpt'),base=new URL(submit).origin;
- const root=submit.replace(/\/generate\/?$/,'');
+ const taskURL=new URL(submit);taskURL.pathname=taskURL.pathname.replace(/\/generate\/?$/,'');
 
  const headers=hdr(p.key);
  async function call(url,init){
    const r=await fetch(url,{headers,signal:AbortSignal.timeout(90000),...init});
-   if(!r.ok)throw await apiErr(r,'异步 ');
+   if(!r.ok){const error=await apiErr(r,'异步 ');if(init?.method==='POST')error.submitStatus=r.status;throw error}
    const j=await r.json();return Array.isArray(j)?j[0]:j;
  }
  const first=await call(submit,{method:'POST',body:JSON.stringify(body)});
  const id=first?.task_id||first?.data?.task_id;
  if(!id)throw Error(first?.message||'异步没有返回任务编号');
+ try{
  const until=Date.now()+300000;
  while(Date.now()<until){
    await sleep(3000);
-   const j=await call(root+'/task/'+encodeURIComponent(id));
+   const statusURL=new URL(taskURL.href);statusURL.pathname+='/task/'+encodeURIComponent(id);const j=await call(statusURL.href);
    if(j.error||['failed','failure','error'].includes(j.status))throw Error(j.error?.message||j.error||j.message||'异步生成失败');
    if(j.status!=='success')continue;
    const img=j.result?.images?.[0],src=img?.data||img?.url||j.result?.final_image;
@@ -965,6 +1013,7 @@ async function pollGeneration(p,kind,body){
    return r.blob();
  }
  throw Error('异步任务等待超时，请先查看站内记录');
+ }catch(e){const err=Error('任务已提交，未重复生图。'+e.message);err.submitted=true;throw err}
 }
 if (SET.nai.defaultPrompt === '人像') { SET.nai.defaultPrompt = ''; saveSettings(); }
 if (!SET.models.some(m => m.api === 'nai-diffusion-5-full')) SET.models.unshift({ match: 'V5|5-full|diffusion-5', label: 'NAI 5', api: 'nai-diffusion-5-full' });
@@ -1646,7 +1695,7 @@ async function genGPT(args){
  return blob;
 }
 async function requestGPT({ prompt, size }) {
-  const g = SET.gpt; if (!g.key) throw new Error('先在设置里填 GPT 生图 API');
+  const g = resolveApi(SET.gpt,'gpt'); if (!g.key) throw new Error('先在设置里填 GPT 生图 API');
   const chat=['chat','sse'].includes(g.mode);
   const body={model:g.model,size:size||g.size,...(chat?{messages:[{role:'user',content:prompt}],stream:g.mode==='sse'}:{prompt,n:1})};
   if(g.mode==='task')return pollGeneration(g,'gpt',body);
@@ -1681,7 +1730,7 @@ function genNAI(args) {
 async function genNAIRequest({ provider, prompt, negative, model, size, seed, steps, scale, sampler, vibes, chars, charPositions, cfgRescale, ucPreset, noiseSchedule, qualityToggle, multiCharacter = true, useCoords = null }) {
   prompt=fixArtists(prompt); if(negative!=null)negative=fixArtists(negative);
   if(chars)chars=chars.map(fixArtists);
-  const n=provider;
+  const n=resolveApi(provider,'nai');
   if(!n.key)throw Error('请填写当前 NAI 接口的 Key');
   const [w, h] = (size || n.size).split('x').map(Number);
   const mdl = model || n.model;
@@ -3803,7 +3852,8 @@ const ACT = {
     });
   },
   'api-pull':pullImageModels,
-  'api-apply':el=>{const k=el.dataset.k;if(k==='nai')registerModel(SET.nai.model);saveSettings();render();toast('设置已保存')},
+  'api-auto':el=>{const k=el.dataset.k;const select=$('[data-set="'+k+'.mode"]');select.value='auto';select.dispatchEvent(new Event('change',{bubbles:true}))},
+  'api-apply':el=>{const k=el.dataset.k;if(SET[k].base?.trim())try{apiURL(SET[k],k)}catch(e){return toast(esc(e.message))}if(k==='nai')registerModel(SET.nai.model);saveSettings();render();toast('设置已保存')},
   'api-new':el=>{const k=el.dataset.k,p=SET[k];if((p.base||p.key)&&!p.saved.some(x=>fieldsOfApi.every(f=>JSON.stringify(x[f])===JSON.stringify(apiSnapshot(p)[f]))))p.saved.push({name:'自动保存 '+(p.saved.length+1),...apiSnapshot(p)});Object.assign(p,apiSnapshot(DEF[k]));saveSettings();render()},
   'api-save':async el=>{
     const k=el.dataset.k,p=SET[k],name=(await promptText('保存接口预设','','输入自定义名称'))?.trim();
@@ -3899,7 +3949,7 @@ document.addEventListener('change', ev => {
     if(t.dataset.set==='nai.model')registerModel(String(v).trim());
     if(/^(nai|gpt)\.(key|mode|base)$/.test(t.dataset.set)){const k=t.dataset.set.split('.')[0];SET[k].modelOptions=[];if($('#'+k+'Picker'))$('#'+k+'Picker').innerHTML=modelPicker(k)}
     setPath(SET,t.dataset.set,v);saveSettings();
-    if(['nai.mode','gpt.mode'].includes(t.dataset.set))render();
+    if(/^(nai|gpt)\.(mode|base)$/.test(t.dataset.set)){const k=t.dataset.set.split('.')[0];updateApiHint(k,SET[k])}
     if (t.dataset.set === 'theme') applyTheme();
     if (['text.provider', 'theme'].includes(t.dataset.set)) render();
     if (t.dataset.set.startsWith('gh.')) renderSyncBadge();
@@ -3916,6 +3966,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('input', ev => {
   const t = ev.target;
+  if(/^(nai|gpt)\.base$/.test(t.dataset.set)){const k=t.dataset.set.split('.')[0];updateApiHint(k,{...SET[k],base:t.value})}
   if (t.dataset.waxis) { S.wishAxes ||= {}; S.wishAxes[t.dataset.waxis]=+t.value; const out=$('#wishAxisVal-'+t.dataset.waxis); if(out)out.textContent=t.value; return; }
   if (t.dataset.filter === 'q') { S.filters.q = t.value; clearTimeout(S.qt); S.qt = setTimeout(refreshList, 180); }
   else if (t.dataset.actInput === 'thumb') { SET.thumb = +t.value; $('.rows')?.style.setProperty('--tw', t.value + 'px'); clearTimeout(S.tt); S.tt = setTimeout(saveSettings, 300); }
@@ -4831,7 +4882,7 @@ async function startQueue(b, onlyIds) {
           s.status = 'done';s.generatedSize=pr.size; ok = true;
           s.generatedEngine=gpt?'gpt':'nai';s.generatedModel=gpt?SET.gpt.model:s.model||b.model||SET.nai.model;
         } catch (err) {
-          if (/\b429\b/.test(err.message) && attempt === 0) { s.err = '接口忙，10 秒后重试'; updateShotUI(b, s); await sleep(10000); continue; }
+          if (!err.submitted && err.submitStatus===429 && attempt === 0) { s.err = '接口忙，10 秒后重试'; updateShotUI(b, s); await sleep(10000); continue; }
           s.status = 'err'; s.err = err.message; break;
         }
       }
