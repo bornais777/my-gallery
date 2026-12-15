@@ -994,11 +994,12 @@ function rememberTextProfile(){
   const name=[site,current.model].filter(Boolean).join(' · ');
   profiles.unshift({name,...current});
 }
+function textProfileOptions(){
+  return '<option value="">切换文字 API 预设</option>'+
+    (SET.text.saved||[]).map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');
+}
 function textProfileBar(){
-  const profiles=SET.text.saved||[];
-  return '<div class="srow wrap"><select aria-label="文字 API 预设" data-text-profile><option value="">切换文字 API 预设</option>'+
-   profiles.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('')+
-   '</select><button class="btn sm" data-act="text-profile-save">保存当前预设</button><button class="btn sm" data-act="text-profile-new">新建接口</button><button class="btn sm" data-act="text-profile-manage">管理</button></div>';
+  return '<div class="srow wrap"><select aria-label="文字 API 预设" data-text-profile>'+textProfileOptions()+'</select><button class="btn sm" data-act="text-profile-save">保存当前预设</button><button class="btn sm" data-act="text-profile-new">新建接口</button><button class="btn sm" data-act="text-profile-manage">管理</button></div>';
 }
 function modelPicker(k){
  const list=[...new Set([...(SET[k].modelOptions||[]),...(k==='text'?[...(SET.text.customModels||[]),SET.text.model].filter(Boolean):[]),...(k==='nai'?[...SET.models.map(m=>m.api),'nai-diffusion-furry-3','nai-diffusion-5-curated']:[])])];
@@ -4151,7 +4152,7 @@ document.addEventListener('change', ev => {
     if(['text.base','text.model'].includes(t.dataset.set)){
       const picker=$('#textPicker');if(picker)picker.innerHTML=modelPicker('text');
       if(t.dataset.set==='text.base'){
-        const bar=$('[data-text-profile]');if(bar)bar.closest('.srow').outerHTML=textProfileBar();
+        const bar=$('[data-text-profile]');if(bar)bar.innerHTML=textProfileOptions();
       }
     }
     if(/^(nai|gpt)\.(mode|base)$/.test(t.dataset.set)){const k=t.dataset.set.split('.')[0];updateApiHint(k,SET[k])}
