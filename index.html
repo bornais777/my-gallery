@@ -902,6 +902,11 @@ function legacy(k,p,m){
  else if(k==='gpt'&&['chat','images'].includes(m)&&!x.base&&x.key)x.base='https://api.openai.com/v1';
  return x;
 }
+const selectedApiProfiles = {};
+function selectedApiIndex(k) { return (SET[k].saved || []).indexOf(selectedApiProfiles[k]); }
+function apiUpdateButton(k) {
+ return '<button class="btn sm" data-act="api-update" data-k="'+k+'" '+(selectedApiIndex(k)<0?'disabled':'')+'>更新所选预设</button>';
+}
 const fieldsOfApi=['base','mode','key','model','modelOptions','modelsPath','interval','encodePath','streamSimple'];
 function apiSnapshot(p){return Object.fromEntries(fieldsOfApi.map(f=>[f,p[f]??(f==='modelOptions'?[]:'')]))}
 for(const k of ['nai','gpt']){
@@ -921,7 +926,7 @@ function registerModel(id){
 }
 function apiPanel(k){
  const p=SET[k],nai=k==='nai';
- return '<div class="srow wrap"><select aria-label="已存接口" style="max-width:100%;flex:1" data-profile="'+k+'"><option value="">载入已存接口</option>'+p.saved.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+'</option>').join('')+'</select><button class="btn sm" data-act="api-new" data-k="'+k+'">新建</button><button class="btn sm" data-act="api-save" data-k="'+k+'">保存为预设</button><button class="btn sm ghost" data-act="api-delete" data-k="'+k+'">管理</button></div>'+
+ return '<div class="srow wrap"><select aria-label="已存接口" style="max-width:100%;flex:1" data-profile="'+k+'"><option value="">载入已存接口</option>'+p.saved.map((x,i)=>'<option value="'+i+'" '+(i===selectedApiIndex(k)?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><button class="btn sm" data-act="api-new" data-k="'+k+'">新建</button><button class="btn sm" data-act="api-save" data-k="'+k+'">保存为预设</button>'+apiUpdateButton(k)+'<button class="btn sm ghost" data-act="api-delete" data-k="'+k+'">管理</button></div>'+
  fld(k+'.base','生图地址','https://… 或完整生图地址')+
  '<div class="srow wrap"><small class="muted" style="flex:1" aria-live="polite" id="'+k+'ApiHint">'+esc(apiHint(k))+'</small><button class="btn xs" id="'+k+'ApiAuto" data-act="api-auto" data-k="'+k+'" '+(p.mode==='auto'?'hidden':'')+'>改用自动匹配</button></div>'+
  fld(k+'.key','API Key','','password')+
@@ -996,10 +1001,10 @@ function rememberTextProfile(){
 }
 function textProfileOptions(){
   return '<option value="">切换文字 API 预设</option>'+
-    (SET.text.saved||[]).map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');
+    (SET.text.saved||[]).map((p,i)=>'<option value="'+i+'" '+(i===selectedApiIndex('text')?'selected':'')+'>'+esc(p.name)+'</option>').join('');
 }
 function textProfileBar(){
-  return '<div class="srow wrap"><select aria-label="文字 API 预设" data-text-profile>'+textProfileOptions()+'</select><button class="btn sm" data-act="text-profile-save">保存当前预设</button><button class="btn sm" data-act="text-profile-new">新建接口</button><button class="btn sm" data-act="text-profile-manage">管理</button></div>';
+  return '<div class="srow wrap"><select aria-label="文字 API 预设" data-text-profile>'+textProfileOptions()+'</select><button class="btn sm" data-act="text-profile-save">保存当前预设</button>'+apiUpdateButton('text')+'<button class="btn sm" data-act="text-profile-new">新建接口</button><button class="btn sm" data-act="text-profile-manage">管理</button></div>';
 }
 function modelPicker(k){
  const list=[...new Set([...(SET[k].modelOptions||[]),...(k==='text'?[...(SET.text.customModels||[]),SET.text.model].filter(Boolean):[]),...(k==='nai'?[...SET.models.map(m=>m.api),'nai-diffusion-furry-3','nai-diffusion-5-curated']:[])])];
@@ -2383,7 +2388,7 @@ function openModal(html, { wide = false, cls = '' } = {}) {
 function openImagePreview(src,title='图片预览',memo=''){if(!src)return;openModal(`<div class="image-preview-head"><b>${esc(title)}</b></div><div class="image-preview-stage"><img data-memo="${esc(memo)}" src="${src}" alt="${esc(title)}"></div><div class="m-actions"><button class="btn" data-act="close">关闭</button></div>`,{wide:true,cls:'image-preview-modal'});}
 function closeModal(m) {
   m = m || $('#modals .mask:last-child'); if (!m || m._closing) return;
-  m._closing = true; m.classList.add('out'); setTimeout(() => m.remove(), 180); m._resolve?.(m._value ?? null);
+  m._closing = true; m.onDismiss?.(); m.classList.add('out'); setTimeout(() => m.remove(), 180); m._resolve?.(m._value ?? null);
 }
 function ask(title, body, buttons = [{ t: '取消', v: false }, { t: '确定', v: true, cls: 'pri' }]) {
   return new Promise(res => {
@@ -2840,15 +2845,15 @@ function renderRobust(main) {
   ];
   SET.robust ||= {}; SET.robust.tests = tests; SET.robust.libraryEntryIds ||= [];
   SET.robust.libraryEntryIds=SET.robust.libraryEntryIds.filter(id=>engineOf(byId(id))==='nai');
-  const libSelected=S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id));const basePreview=[...libSelected.map(e=>e.prompt||''),SET.robust.base||''].filter(Boolean).join(', ');
+  const libSelected=S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id));const basePreview=[...libSelected.map(reusablePrompt),SET.robust.base||''].filter(Boolean).join(', ');
   main.innerHTML = `<div class="page-h"><div><h2>文生图鲁棒测试</h2><p class="muted">从画谱选择已有画师串，并可叠加手动输入；每项测试独立勾选，只生成选中的项目。</p></div></div>
   <div class="studio"><section class="scard glass robust-panel"><h3>01　基准画风</h3>
     ${recipePicker('robust',SET.robust.libraryEntryIds)}<label hidden><select id="robustLibrary" multiple size="5">${S.entries.filter(e=>engineOf(e)==="nai"&&String(e.prompt||'').trim()).map(e=>`<option value="${e.id}" ${SET.robust.libraryEntryIds.includes(e.id)?'selected':''}>${esc((artistsOf(e).map(a=>a.n).join('、')||'无画师')+' · '+(e.note||e.prompt.slice(0,55)).slice(0,64))}</option>`).join('')}</select><div class="row-inline"><small class="muted">按住 Ctrl（Mac 为 Command）可多选；也可以清空选择后只使用手动输入。</small><button class="btn sm ghost" type="button" data-act="robust-clear-library">清空选择</button></div></label>
     <label class="field"><span>手动追加的基准画师串 / 风格串（可与库内选择并存）</span><textarea id="robustBase" rows="3" placeholder="artist:..., style tags...">${esc(SET.robust.base || '')}</textarea></label>
 <button type="button" class="btn xs" data-act="pick-painter" data-target="robustBase">按分类挑画师</button>
-    <div class="robust-base-preview"><b>当前基准预览</b><div id="robustBasePreview" class="ptxt mono">${esc(basePreview||'（尚未选择或输入）')}</div></div>
+    <div class="robust-base-preview"><b>当前基准预览</b><textarea id="robustBasePreview" class="mono" rows="4" placeholder="选择画师串或直接编辑完整正面">${esc(SET.robust.baseOverride??basePreview)}</textarea><button type="button" class="btn xs" data-act="robust-reset-base">按所选串重新组合</button></div>
     <label class="field"><span>统一负面提示词</span><textarea id="robustNeg" rows="2" placeholder="留空不加负面词">${esc(SET.robust.negative ?? SET.nai.neg)}</textarea></label>
-<h3>02　生成参数</h3>    <div class="param-grid"><label class="field"><span>测试模型</span><select data-rset="model">${SET.models.map(m=>`<option value="${esc(m.api)}" ${(SET.robust.model||SET.nai.model)===m.api?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label><label class="field"><span>测试尺寸</span><select data-rset="size">${[['832x1216','832×1216 竖'],['1216x832','1216×832 横'],['1024x1024','1024×1024 方']].map(([v,l])=>`<option value="${v}" ${(SET.robust.size||SET.nai.size)===v?'selected':''}>${l}</option>`).join('')}</select></label><label class="field"><span>测试 Steps</span><input type="number" min="1" step="1" data-rset="steps" value="${SET.robust.steps??SET.nai.steps}"></label>
+<h3>02　生成参数</h3><label class="check"><input type="checkbox" data-rset="sceneFirst" ${SET.robust.sceneFirst!==false?'checked':''}> 测试画面词放在画师串之前</label>    <div class="param-grid"><label class="field"><span>测试模型</span><select data-rset="model">${SET.models.map(m=>`<option value="${esc(m.api)}" ${(SET.robust.model||SET.nai.model)===m.api?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label><label class="field"><span>测试尺寸</span><select data-rset="size">${[['832x1216','832×1216 竖'],['1216x832','1216×832 横'],['1024x1024','1024×1024 方']].map(([v,l])=>`<option value="${v}" ${(SET.robust.size||SET.nai.size)===v?'selected':''}>${l}</option>`).join('')}</select></label><label class="field"><span>测试 Steps</span><input type="number" min="1" step="1" data-rset="steps" value="${SET.robust.steps??SET.nai.steps}"></label>
     ${[['scale','CFG Scale',0,100,.1],['cfgRescale','CFG Rescale',0,1,.05],['ucPreset','UC 预设',0,4,1],['seed','Seed',0,4294967295,1]].map(([k,l,min,max,step])=>`<label class="field"><span>${l}</span><input type="number" min="${min}" max="${max}" step="${step}" data-rset="${k}" placeholder="随机" value="${SET.robust[k]??SET.nai[k]??''}"></label>`).join('')}
     ${[['sampler','采样器',['k_euler_ancestral','k_euler','k_dpmpp_2s_ancestral','k_dpmpp_2m_sde','k_dpmpp_2m','k_dpmpp_sde']],['noiseSchedule','噪声调度',['karras','exponential','polyexponential','native']]].map(([k,l,values])=>`<label class="field"><span>${l}</span><select data-rset="${k}">${values.map(v=>`<option ${(SET.robust[k]??SET.nai[k])===v?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}</div>
     <label class="check"><input type="checkbox" data-rset="qualityToggle" ${(SET.robust.qualityToggle??SET.nai.qualityToggle)?'checked':''}> 启用质量词</label>
@@ -2859,7 +2864,7 @@ function renderRobust(main) {
   <div id="robustResults" class="robust-results">${S.robustResults.map((r,i)=>`<div class="robust-result glass"><b>${esc(r.name)}</b>${r.url?`<img src="${r.url}" data-memo="${r.localId||''}" data-act="robust-preview" data-i="${i}" alt=""><small>Seed · ${r.seed}</small><button class="btn sm" data-act="tune-test" data-i="${i}">二改</button><button class="btn sm" data-act="save-test" data-i="${i}" ${r.saved?"disabled":""}>${r.saved?"已加入":"✦ 存为新串"}</button>`:''}<p class="muted sm">${esc(r.prompt)}</p></div>`).join('')}</div>`;
 }
 function renderWish(main) {
-  S.wishNames=allowedPool(S.wishScope);if(!wishRecipe(byId(S.wishBaseEntryId)))S.wishBaseEntryId='';
+  S.wishNames=allowedPool(S.wishScope);if(!selectableWishRecipe(byId(S.wishBaseEntryId)))S.wishBaseEntryId='';
   const w=S.wishResult,axes=S.wishAxes||(S.wishAxes={weight:50,saturation:50,realism:50,contrast:50,softness:50,detail:50,beauty:65,maturity:50});
   const defs=[['weight','厚重程度','轻薄通透','厚重浓郁'],['saturation','色彩饱和度','低饱和灰调','鲜明浓郁'],['realism','写实程度','风格化插画','真人写实'],['contrast','明暗反差','柔和低反差','强烈反差'],['softness','边缘与过渡','清晰硬边','柔和融合'],['detail','细节密度','简洁概括','繁复细腻'],['beauty','人物美型倾向','自然不修饰','理想化美型'],['maturity','面部成熟度','青涩柔和、幼态感','成熟清晰、沉稳感']];
   const selected=new Set(w?.negativePresets||[]);
@@ -2867,14 +2872,16 @@ function renderWish(main) {
   main.innerHTML=`<div class="page-h"><div><h2>许愿台</h2><p class="muted">文字许愿或上传参考图，反向定位画风。画师严格来自收藏；风格词参考收藏并允许 AI 创造。</p></div></div>
   <div class="studio"><section class="scard glass"><h3>01　风格与参考</h3>
     ${poolView('wish',S.wishScope)}
-    ${recipePicker('wish',[S.wishBaseEntryId])}<label hidden><select id="wishBaseSelect"><option value="">不使用已有画师串，从头生成</option>${S.entries.filter(e=>e.wish!==false&&String(e.prompt||'').trim()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(e=>`<option value="${e.id}" ${S.wishBaseEntryId===e.id?'selected':''}>${esc((artistsOf(e).map(a=>a.n).join('、')||'无画师')+' · '+(e.note||e.prompt.slice(0,46)).slice(0,54))}</option>`).join('')}</select>${S.wishBaseEntryId&&byId(S.wishBaseEntryId)?`<div class="wish-base-preview">${byId(S.wishBaseEntryId).thumbId?`<img data-blob="${byId(S.wishBaseEntryId).thumbId}" alt="已有画师串参考图">`:''}<div><b>${esc(artistsOf(byId(S.wishBaseEntryId)).map(a=>a.n).join('、')||'无画师')}</b><p class="muted sm">${esc((byId(S.wishBaseEntryId).prompt||'').slice(0,260))}</p></div></div>`:''}</label>
+    ${recipePicker('wish',[S.wishBaseEntryId])}
+    <div id="wishBaseFields" ${S.wishBaseEntryId?'':'hidden'}><label class="field"><span>底串完整正面 · 可直接修改</span><textarea id="wishBasePrompt" rows="5">${esc(S.wishBaseDraft?.positive??reusablePrompt(byId(S.wishBaseEntryId)))}</textarea></label>
+    <label class="field"><span>底串负面 · 可直接修改</span><textarea id="wishBaseNegative" rows="2">${esc(S.wishBaseDraft?.negative??byId(S.wishBaseEntryId)?.negative??'')}</textarea></label></div>
     <label class="field"><span>描述你想要的整体风格（图片许愿可以不填）</span><textarea id="wishIdea" rows="3" placeholder="例如：法吉特的风格，美型半写实半厚涂感，过渡柔和……">${esc(S.wishIdea||'')}</textarea></label>
     <div class="field"><span>上传风格参考图（最多 4 张）</span><label class="btn wish-upload"><input id="wishRefInput" type="file" accept="image/*" multiple hidden> <span>＋ 添加参考图片</span></label><p class="muted sm">只分析画师与画风，不提取人物、服装、动作、构图或背景等画面内容。图片会合并成一张参考拼图发送给视觉模型。</p>
     ${refs.length?`<div class="wish-ref-grid">${refs.map((x,i)=>`<div class="wish-ref"><img src="${x.url}" alt="参考图 ${i+1}"><button class="btn sm" data-act="wish-ref-remove" data-i="${i}">移除</button></div>`).join('')}</div>`:''}</div>
     <div class="field wish-local"><b>局部风格约束（默认不选）</b><p class="muted sm">只指定你想调整的部位；未选择的部分不主动改动。可同时参考上面的图片。</p><div class="wish-local-options">${[['眼睛','眼睛形状、虹膜绘制与高光'],['睫毛','睫毛线条与浓密程度'],['面部轮廓','脸型、下颌与五官比例'],['鼻子与嘴唇','鼻部和唇部的绘制方式'],['皮肤质感','皮肤渲染与明暗过渡'],['头发','发丝组织与高光方式'],['手部','手部线条与结构']].map(([v,d])=>`<label class="check"><input type="checkbox" data-wpart="${v}" ${S.wishLocalParts.includes(v)?'checked':''}><span>${v}</span><small class="muted">${d}</small></label>`).join('')}</div><label class="field"><span>这些部位希望怎样调整？（可写替换方向）</span><textarea id="wishLocalDirection" rows="2" placeholder="例如：眼睛保留参考图的金色浅瞳与细腻虹膜，不沿用原画师标志性眼睛；其他部位保持原风格。">${esc(S.wishCustomPart||'')}</textarea></label><label class="field"><span>自定义局部项目与倾向（可自行增加）</span><textarea id="wishCustomParts" rows="2" placeholder="每行一项，例如：耳朵：弱化尖锐轮廓；服装材质：改为柔和哑光">${esc(S.wishCustomParts||'')}</textarea></label></div>
 </section><section class="scard glass">    <h3>02　视觉控制轴</h3><p class="muted sm">0 到 100。AI 会给出建议位置，你可以自行调整。</p>
     <div class="wish-axes">${defs.map(([id,n,l,r])=>`<label class="field wish-axis"><span><b>${n}</b><i id="wishAxisVal-${id}">${axes[id]??50}</i></span><div class="wish-axis-ends"><small>${l}</small><small>${r}</small></div><input type="range" min="0" max="100" step="1" data-waxis="${id}" value="${axes[id]??50}"></label>`).join('')}</div>
-    <p class="muted sm">AI 会结合文字描述、参考图和轴条，调整画师权重、风格词权重及负面约束。</p><button class="btn pri" data-act="wish-generate">分析参考并生成方案</button>
+    <p class="muted sm">AI 会结合文字描述、参考图和轴条，调整画师权重、风格词权重及负面约束。</p><button class="btn pri" data-act="wish-generate">分析参考并生成方案</button> ${w?'<button class="btn pri" data-act="wish-editor">打开生图测试</button>':''}
   </section></div>
   ${w?`<section class="scard glass wish-result"><h3>候选方案</h3><p class="muted sm">画师名称只能来自收藏库，权重由 AI 按目标分配；风格词和负面词也有独立权重。</p>
   ${w.fingerprint?`<div class="wish-analysis"><b>风格指纹</b><p>${esc(w.fingerprint)}</p><b>分层特征</b><p>${esc(w.layers||'')}</p><b>定位可信度</b><p>${esc(w.confidence||'')}</p></div>`:''}
@@ -2886,7 +2893,7 @@ function renderWish(main) {
   <label class="field"><span>本次 AI 建议的针对性负面词（含权重，可编辑）</span><textarea id="wishNegTags" rows="3">${esc(w.negativeTags||'')}</textarea></label>
   <label class="field"><span>最终负面提示词预览（可编辑）</span><textarea id="wishNegative" rows="4">${esc(w.negativePrompt||'')}</textarea></label>
   <label class="field"><span>组合后的完整正面提示词</span><textarea id="wishFull" rows="5">${esc(w.prompt)}</textarea></label>
-  <div class="row-inline"><button class="btn" data-act="wish-compose">按当前选择重新组合</button><button class="btn" data-act="wish-copy">复制完整正负面</button><button class="btn pri" data-act="tune-wish">二改 / 生图</button><button class="btn" data-act="wish-save">✦ 存为新串</button><button class="btn" data-act="wish-editor">打开文字串编辑器</button></div>
+  <div class="row-inline"><button class="btn" data-act="wish-compose">按当前选择重新组合</button><button class="btn" data-act="wish-copy">复制完整正负面</button><button class="btn pri" data-act="tune-wish">二改 / 生图</button><button class="btn" data-act="wish-save">✦ 存为新串</button></div>
   <div class="wish-revise"><h3>二次调整 · 提示词迭代</h3><p class="muted sm">指出第一版哪里不满意、希望怎样变化。会尽量保留未提及的部分；这是提示词二修，不会直接编辑已生成图片。</p><label class="field"><span>本次修改要求</span><textarea id="wishRevision" rows="3" placeholder="例如：只调整眼睛，改成参考图里的浅金色虹膜和细线睫毛；保留脸型、笔触、色彩和整体厚涂感。">${esc(S.wishRevision||'')}</textarea></label><button class="btn pri" data-act="wish-revise">根据要求二次调整提示词</button>${(w.revisionHistory||[]).length?`<details><summary>查看之前的版本（${w.revisionHistory.length}）</summary>${w.revisionHistory.map((h,i)=>`<div class="wish-history"><b>第 ${i+1} 版</b><p>${esc(h.note||'')}</p><pre>${esc(h.prompt||'')}</pre></div>`).join('')}</details>`:''}</div>
   <details><summary>查看本次检索参考</summary><p class="muted sm">画师候选：${esc((w.sources?.artists||[]).join('、'))}</p><p class="muted sm">风格词参考：${esc((w.sources?.styles||[]).join('、'))}</p><p class="muted sm">AI 新生成词：${esc((w.newStyles||[]).join('、'))}</p><p class="muted sm">采用负面预设：${esc((w.negativePresets||[]).join('、')||'无')}</p><p class="muted sm">AI 抑制词：${esc((w.negativeTagsRaw||[]).join('、')||'无')}</p><p class="muted sm">${esc(w.reason||'')}</p></details></section>`:''}`;
 }
@@ -2910,7 +2917,7 @@ function wishWeightedTag(tag,weight) { const n=Math.max(.1,Math.min(3,Number(wei
 async function generateWish() {
   if(!aiReady())return toast('先在设置里配置支持看图的文字 API');
   const idea=($('#wishIdea')?.value||'').trim(),refs=S.wishReferenceImages||[],baseEntry=byId(S.wishBaseEntryId),localParts=[...new Set($$('[data-wpart]:checked').map(x=>x.dataset.wpart))],localDirection=$('#wishLocalDirection')?.value||'',customParts=$('#wishCustomParts')?.value||'';
-  S.wishNames=allowedPool(S.wishScope);if(baseEntry&&!wishRecipe(baseEntry))return toast('请重新选择分类内的基底串');
+  S.wishNames=allowedPool(S.wishScope);if(baseEntry&&!selectableWishRecipe(baseEntry))return toast('请重新选择分类内的基底串');
   S.wishLocalParts=localParts;S.wishCustomPart=localDirection;S.wishCustomParts=customParts;
   if(!idea&&!refs.length&&!baseEntry)return toast('请填写风格描述、上传参考图片或选择已有画师串');
   if((refs.length||baseEntry?.thumbId)&&SET.text.provider==='deepseek')return toast('当前 DeepSeek 接口不支持图片输入，请切换到支持视觉输入的模型');
@@ -2926,7 +2933,7 @@ async function generateWish() {
   const wait=toast((refs.length||baseEntry?.thumbId)?'正在观察已有串和参考图并定位画风…':'正在根据描述和视觉轴条分析收藏…',600000);
   try{
     const system='你是插画风格逆向分析与画师串策划助手。核心任务是提取风格，不是描述图片内容。严禁把人物身份、性别、年龄、外貌细节、服装、动作、姿势、构图、镜头、物件、地点、背景等画面内容写入风格词或提示词；只分析绘画媒介、笔触、渲染、色彩、明暗、边缘、质感、面部绘制方式等可迁移的风格特征。不得根据图片猜测或声称真实作者身份。画师名称必须严格从给定收藏名单选择，不能创造；如果没有可信匹配可以少选甚至不选，禁止用常见画师凑数。画师权重由目标匹配度决定，范围0.1到3。风格词以库内词为参考，但可以组合、改写或创造新的英文风格标签，每个词给0.1到3权重。负面预设只能从给定预设中选择并返回原名；另可按本次风格提出少量针对性负面词并给权重。厚重不等于高饱和，柔和过渡不等于低对比；美型程度与面部成熟度必须区分。请输出风格指纹、分层特征、可信度、轴条建议、候选画师差异说明。只返回JSON：{"fingerprint":"风格指纹","layers":"整体/人物绘制方式/笔触/色彩/光影的风格特征","confidence":"高/中/低及简短理由","axis_suggestions":{"weight":50,"saturation":50,"realism":50,"contrast":50,"softness":50,"detail":50,"beauty":65,"maturity":50},"artists":[{"name":"库内原名","weight":1.2}],"artist_comparisons":[{"name":"库内原名","match":"接近点","gap":"与参考的差异"}],"style_tags":[{"tag":"semi-realistic","weight":1.1}],"new_styles":[{"tag":"painterly rendering","weight":1.2}],"negative_presets":["预设原名"],"negative_tags":[{"tag":"rough texture","weight":0.8}],"reason":"简短说明"}';
-    const userText='风格描述：'+(idea||'未提供，请仅依据图片提取画风')+'\\n已有画师串（若提供，作为待调整基底，不要无理由推翻）：'+(baseEntry?JSON.stringify({prompt:baseEntry.prompt,negative:baseEntry.negative||''}):'无')+'\\n局部约束部位：'+JSON.stringify(localParts)+'\\n局部调整方向：'+(localDirection||'未提供')+'\\n自定义局部项目：'+(customParts||'无')+'\\n参考图片数量：'+refs.length+'（拼图中按编号区分）\\n视觉轴条（0=左，100=右）：'+JSON.stringify(axes)+'\\n轴条：厚重程度、色彩饱和度、写实程度、明暗反差、边缘过渡、细节密度、人物美型倾向、面部成熟度（青涩柔和→成熟清晰）。图片分析必须排除场景内容，只保留风格。\\n库内画师（只能从这里选择，权重可调）：'+JSON.stringify(artists)+'\\n库内风格词（参考，可创造新词）：'+JSON.stringify(styles)+'\\n已有负面预设（只能选，不可改名）：'+JSON.stringify(presets)+'\\n请形成可迁移到其他题材的风格方案。';
+    const userText='风格描述：'+(idea||'未提供，请仅依据图片提取画风')+'\\n已有画师串（若提供，作为待调整基底，不要无理由推翻）：'+(baseEntry?JSON.stringify({prompt:$('#wishBasePrompt').value,negative:$('#wishBaseNegative').value}):'无')+'\\n局部约束部位：'+JSON.stringify(localParts)+'\\n局部调整方向：'+(localDirection||'未提供')+'\\n自定义局部项目：'+(customParts||'无')+'\\n参考图片数量：'+refs.length+'（拼图中按编号区分）\\n视觉轴条（0=左，100=右）：'+JSON.stringify(axes)+'\\n轴条：厚重程度、色彩饱和度、写实程度、明暗反差、边缘过渡、细节密度、人物美型倾向、面部成熟度（青涩柔和→成熟清晰）。图片分析必须排除场景内容，只保留风格。\\n库内画师（只能从这里选择，权重可调）：'+JSON.stringify(artists)+'\\n库内风格词（参考，可创造新词）：'+JSON.stringify(styles)+'\\n已有负面预设（只能选，不可改名）：'+JSON.stringify(presets)+'\\n请形成可迁移到其他题材的风格方案。';
     const baseImage=baseEntry?.thumbId?await getBlob(baseEntry.thumbId):null,imageFiles=[...(baseImage?[baseImage]:[]),...refs.map(x=>x.file)],image=imageFiles.length?await makeWishReferenceSheet(imageFiles):null;
     const j=parseJSONLoose(await aiChat([{role:'system',content:system},{role:'user',content:userText}],{json:true,image}));
     const allowed=new Map(artists.map(a=>[normTag(a.name),a.name]));
@@ -3039,18 +3046,21 @@ function renderSettings(main) {
 }
 
 /* ================= 编辑器（添加文字串 / 编辑 / 生图） ================= */
-function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy='',engine='' } = {}) {
+function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy='',engine='',useTestDefaults=true } = {}) {
   let isNew = !e;
+  const draftKey=!e&&!createdBy&&!initialPrompt&&!initialNegative?'huapu-text-draft-'+(engine||(S.view==='library'&&S.libEngine)||'nai'):null;
+  let draft=null;
+  if(draftKey)try{draft=JSON.parse(localStorage.getItem(draftKey))}catch{}
   const d = e || { prompt: isNew ? (initialPrompt || '') : '', negative: initialNegative || '', params: isNew ? { steps: SET.nai.steps, scale: SET.nai.scale, sampler: SET.nai.sampler, cfgRescale: SET.nai.cfgRescale, ucPreset: SET.nai.ucPreset, noiseSchedule: SET.nai.noiseSchedule } : {}, vibes: [], folderId: S.filters.folder && S.filters.folder !== '__none' ? S.filters.folder : '', note: '' };
-  const basePrompt = (e?engineOf(e):engine||S.libEngine)==='gpt'?(e?.basePrompt??d.prompt):fixArtists(e?.basePrompt ?? d.prompt);
-  const st = { vibes: structuredClone(d.vibes || []), img: null, arts: e ? artistsOf(e).map(a => ({ ...a })) : null, artsDirty: false, artsReset: false, eng: 'nai', genSeed: null, genModel: null, testTheme: e ? (d.testTheme || '') : (SET.nai.testTheme || ''), testTags: e ? (d.testTags || '') : (SET.nai.testTags || ''), testOrder: e ? (d.testOrder || 'base-first') : (SET.nai.testOrder || 'base-first'), multiCharacter: d.multiCharacter === true, charPrompts: d.charPrompts || '' };
+  const basePrompt = draft?.positive ?? ((e?engineOf(e):engine||S.libEngine)==='gpt'?(e?.basePrompt??d.prompt):fixArtists(e?.basePrompt ?? d.prompt));
+  const st = { vibes: structuredClone(d.vibes || []), img: null, arts: e ? artistsOf(e).map(a => ({ ...a })) : null, artsDirty: false, artsReset: false, eng: 'nai', genSeed: null, genModel: null, testTheme: e ? (d.testTheme || '') : (SET.nai.testTheme || ''), testTags: e ? (d.testTags || '') : (useTestDefaults?SET.nai.testTags||'':''), testOrder: e ? (d.testOrder || 'base-first') : (SET.nai.testOrder || 'base-first'), multiCharacter: d.multiCharacter === true, charPrompts: d.charPrompts || '' };
   const curLabel = modelLabel(d.params?.modelRaw);
   const m = openModal(`<div class="ed-head"><h3>${isNew ? '添加文字串' : '编辑 / 生图'}</h3><button class="btn icon-btn ghost" data-act="close">${ic('x')}</button></div>
   <div class="ed-grid">
     <div class="ed-main">
       <label class="field"><span>正面提示词</span><textarea id="edP" rows="6" placeholder="artist:xxx, 1.2::artist:yyy::, best quality, …">${esc(basePrompt)}</textarea></label>
 <button type="button" class="btn xs" data-act="pick-painter" data-target="edP">按分类挑画师</button>
-      <label class="field"><span>负面提示词</span><textarea id="edN" rows="3">${esc(d.negative)}</textarea></label>
+      <label class="field"><span>负面提示词</span><textarea id="edN" rows="3">${esc(draft?.negative??d.negative)}</textarea></label>
       <div class="f4">
         <label class="field"><span>模型</span><select id="edM"><option value="">未填</option>${SET.models.map(x => `<option value="${esc(x.api)}" ${curLabel === x.label ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
         <label class="field"><span>Seed</span><input id="edSeed" type="number" value="${d.params?.seed ?? ''}"></label>
@@ -3068,7 +3078,7 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
       <button class="btn sm" id="edUp">${ic('image', 13)}上传图</button>
       <div class="gen-box">
         <div class="seg" id="edEng"><button data-e="nai" class="on">NAI</button><button data-e="gpt">GPT</button></div>
-        <label class="check" id="edGptStyleWrap" style="display:none"><input type="checkbox" id="edUseGptStyle" checked> 使用设置里保存的 GPT 画风规范</label>
+        <label class="check" id="edGptStyleWrap" style="display:none"><input type="checkbox" id="edUseGptStyle"> 使用设置里保存的 GPT 画风规范</label>
         <select id="edSize"></select>
         <label class="field" id="edRunModelWrap"><span>本次 NAI 模型</span><select id="edRunModel" title="本次生图模型"></select></label>
         <button class="btn" data-act="tune-current">带入二改</button><button class="btn pri" id="edGen">${ic('wand')}生图</button>
@@ -3078,6 +3088,11 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
   </div>
   <div class="m-actions"><button class="btn" data-act="close">取消</button><button class="btn pri" id="edSave">保存</button></div>`, { wide: true, cls: 'editor' });
   observeThumbs(m);
+  if(draftKey){
+    const remember=()=>{try{localStorage.setItem(draftKey,JSON.stringify({positive:$('#edP',m).value,negative:$('#edN',m).value}))}catch{}};
+    m.onDismiss=remember;
+    m.addEventListener('input',ev=>{if(['edP','edN'].includes(ev.target.id))remember()});
+  }
   SET.nai.negPresets ||= [];
   const negPresetPanel = '<div class="row-inline" style="margin:6px 0 10px"><select id="edNegPreset" class="inp" style="flex:1;min-width:140px"><option value="">选择负面词预设…</option></select><button class="btn xs" id="edNegPresetSave">保存当前</button><button class="btn xs ghost" id="edNegPresetDel" disabled>删除</button></div>';
   $('#edN', m).closest('label').insertAdjacentHTML('afterend', negPresetPanel);
@@ -3090,7 +3105,7 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
   };
   negPresetSelect.onchange = () => {
     const p = SET.nai.negPresets[+negPresetSelect.value];
-    if (p) $('#edN', m).value = p.text;
+    if (p) {$('#edN',m).value=p.text;$('#edN',m).dispatchEvent(new Event('input',{bubbles:true}));}
     $('#edNegPresetDel', m).disabled = !p;
   };
   $('#edNegPresetSave', m).onclick = () => {
@@ -3127,7 +3142,7 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
   drawVibes();
   $('#edTestTags',m).parentElement.insertAdjacentHTML('afterend',presetBar('shared','testTags'));
   $('#edTestOrder',m).dataset.order=st.testOrder;
-  const composePrompt = () => { if(st.eng==='gpt')return $('#edP',m).value.trim();const base = $('#edP', m).value.trim(), test = $('#edTestTags', m).value.trim(); return [st.testOrder === 'base-first' ? base : test, st.testOrder === 'base-first' ? test : base].filter(Boolean).join(', '); };
+  const composePrompt = () => { const base = $('#edP', m).value.trim(), test = $('#edTestTags', m).value.trim(); return [st.testOrder === 'base-first' ? base : test, st.testOrder === 'base-first' ? test : base].filter(Boolean).join(st.eng==='gpt'?'\n\n':', '); };
   const updateTestPreview = () => { $('#edTestPreview', m).textContent = composePrompt() || '（空）'; };
   $('#edP',m).addEventListener('input', updateTestPreview); $('#edTestTags',m).addEventListener('input', ev => { st.testTags = ev.target.value; updateTestPreview(); });
   $('#edTestTheme',m).addEventListener('input', ev => { st.testTheme = ev.target.value; });
@@ -3157,7 +3172,7 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
     if(k!==st.eng&&st.img?.source==='gen'){st.img=null;st.genModel=null;$('#edImg',m).innerHTML='上张图保留在本地图库';delete $('#edImg',m).dataset.fullsrc}
     st.eng=k;const g=k==='gpt';
     for(const btn of $$('#edEng button',m))btn.classList.toggle('on',btn.dataset.e===k);
-    for(const x of [$('[data-target="edP"]',m),$('#edN',m).closest('label'),$('#edNegPreset',m).parentElement,$('.test-workbench',m),$('.f4',m),$('.gparams',m),$('#edV',m).closest('.field'),$('#edA',m)?.closest('.field'),$('#edWish',m).closest('label'),$('#edRunModelWrap',m)])if(x)x.hidden=g;
+    for(const x of [$('[data-target="edP"]',m),$('#edN',m).closest('label'),$('#edNegPreset',m).parentElement,$('#edRoll',m),$('.f4',m),$('.gparams',m),$('#edV',m).closest('.field'),$('#edA',m)?.closest('.field'),$('#edWish',m).closest('label'),$('#edRunModelWrap',m)])if(x)x.hidden=g;
     $('#edGptStyleWrap',m).style.display=g?'':'none';
     $('#edP',m).placeholder=g?'用自然语言描述画面、人物和风格':'artist:xxx, 1.2::artist:yyy ::, best quality';
     $('#edP',m).previousElementSibling.textContent=g?'GPT 提示词 · '+SET.gpt.model:'正面提示词';
@@ -3207,13 +3222,13 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
 
 
   $('#edSave', m).onclick = async () => {
-    const base = st.eng==='gpt'?composePrompt():fixArtists($('#edP', m).value.trim()); const prompt = st.eng==="gpt"?base:fixArtists(composePrompt());
+    const base = st.eng==='gpt'?$('#edP',m).value.trim():fixArtists($('#edP', m).value.trim()); const prompt = base;
     if (!prompt && !st.img && !e?.thumbId) return toast('提示词是空的');
     if(e&&engineOf(e)!==st.eng){e=null;isNew=true}
     const ent = e || { id: uid(), createdAt: now(), source: 'text', star: false, tokens: [], params: {}, vibes: [] };
     const beforeKey = e ? groupKey(e) : null;
     const promptChanged = ent.prompt !== prompt;
-    ent.prompt = prompt; ent.basePrompt = base; ent.testTheme = $('#edTestTheme',m).value.trim(); ent.testTags = $('#edTestTags',m).value.trim(); ent.testOrder = st.testOrder; if (isNew&&st.eng==="nai") { SET.nai.testTheme = ent.testTheme; SET.nai.testTags = ent.testTags; SET.nai.testOrder = st.testOrder; saveSettings(); } ent.multiCharacter = $('#edMulti',m).checked; ent.charPrompts = $('#edCharPrompts',m).value; ent.charPositions = $('#edCharPositions',m).value; ent.negative = $('#edN', m).value.trim();
+    ent.prompt = prompt; ent.basePrompt = base; ent.testTheme = $('#edTestTheme',m).value.trim(); ent.testTags = $('#edTestTags',m).value.trim(); ent.testOrder = st.testOrder; if (isNew&&st.eng==="nai"&&useTestDefaults) { SET.nai.testTheme = ent.testTheme; SET.nai.testTags = ent.testTags; SET.nai.testOrder = st.testOrder; saveSettings(); } ent.multiCharacter = $('#edMulti',m).checked; ent.charPrompts = $('#edCharPrompts',m).value; ent.charPositions = $('#edCharPositions',m).value; ent.negative = $('#edN', m).value.trim();
     const mv = $('#edM', m).value;
     const keepRaw = ent.params?.modelRaw && !SET.models.some(x => x.label === modelLabel(ent.params.modelRaw));
     const savedModel = st.img?.source === 'gen' && st.genModel ? st.genModel : (mv || (keepRaw ? ent.params.modelRaw : ''));
@@ -3230,6 +3245,7 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
     if(S.view==='library'&&S.libEngine!==st.eng){S.libEngine=st.eng;S.filters.model='';S.filters.artist='';S.filters.wish='';S.filters.vibe='any';S.selected.clear();}
     if (st.img) { await attachImage(ent, st.img.blob); if (st.img.source === 'gen' && isNew) ent.source = 'gen'; }
     await putEntry(ent);
+    if(draftKey){m.onDismiss=null;try{localStorage.removeItem(draftKey)}catch{}}
     closeModal(m);
     if(st.eng==="nai")await classifyPending(true);
     const k = groupKey(ent);
@@ -3315,8 +3331,9 @@ function poolView(key,scope){
 function allowedPool(scope){
  return new Set(allPainters().filter(a=>scope?.length?poolMatch(a,scope):a.wish).map(a=>a.n))
 }
+function selectableWishRecipe(e){return !!e&&engineOf(e)==='nai'&&!!reusablePrompt(e).trim()}
 function wishRecipe(e){
- if(!e||engineOf(e)==='gpt'||e.wish===false)return false;
+ if(!selectableWishRecipe(e)||e.wish===false)return false;
  const names=[...artistsOf(e),...resolvedTokens(e).filter(t=>t.pre)];
  return (!S.wishScope?.length||names.length>0)&&names.every(a=>S.wishNames.has(a.n));
 }
@@ -3346,7 +3363,7 @@ document.addEventListener('change',ev=>{
  if(box.dataset.scope==='index'){S.indexScope=ids;renderArtists($('#main'))}
  if(box.dataset.scope==='wish'){
   S.wishScope=ids;S.wishNames=allowedPool(ids);
-  if(!wishRecipe(byId(S.wishBaseEntryId)))S.wishBaseEntryId='';
+  if(!selectableWishRecipe(byId(S.wishBaseEntryId)))S.wishBaseEntryId='';
   const picker=$('[data-picker-kind="wish"]');picker.outerHTML=recipePicker('wish',[S.wishBaseEntryId]);observeThumbs();
   $('#wishBaseSelect').value=S.wishBaseEntryId;if(!S.wishBaseEntryId)$('.wish-base-preview')?.remove();
  }
@@ -3940,6 +3957,13 @@ const ACT = {
   vmodel: async el => { const v = S.vibes.find(x => x.id === el.dataset.vid); if (!v) return; const m = el.dataset.m; v.models = v.models?.includes(m) ? v.models.filter(x => x !== m) : [...(v.models || []), m]; await putVibe(v); el.classList.toggle('on'); },
   'vibe-del': async el => { const v = S.vibes.find(x => x.id === el.dataset.vid); if (!v) return; if (!await ask(`删除 vibe「${esc(v.name)}」？`, '用过它的图会变回空心方块。', [{ t: '取消', v: false }, { t: '删除', v: true, cls: 'danger' }])) return; await deleteVibe(v.id); markDirty(); render(); },
   'jump-entry': el => jumpToEntry(el.dataset.id),
+  'locate-recipe':el=>{
+    const e=byId(el.dataset.id);if(!e)return;
+    S.view='library';S.libEngine=engineOf(e);S.createdOnly=false;S.selectMode=false;S.selected.clear();
+    Object.assign(S.filters,{q:'',model:'',vibe:'any',star:false,folder:'',recipe:false,artist:'',wish:''});
+    S.expanded.add(groupKey(e));S.openPrompts.add(e.id);render();
+    requestAnimationFrame(()=>$('[data-id="'+CSS.escape(e.id)+'"].card')?.scrollIntoView({block:'center',inline:'center'}));
+  },
   'vibe-unlink-entry': async el => { const e=byId(el.dataset.id); if(!e) return; if(!await ask('解除这张图片的 Vibe 关联？','只会移除这张图片与当前 Vibe 的关联，不删除图片本身。',[{t:'取消',v:false},{t:'解除关联',v:true,cls:'danger'}])) return; for(const slot of (e.vibes||[])) if(slot.vibeId===el.dataset.vid) slot.vibeId=null; await putEntry(e); markDirty(); render(); toast('已解除关联'); },
   hsel: el => { const id = el.dataset.id; S.hsel.has(id) ? S.hsel.delete(id) : S.hsel.add(id); el.classList.toggle('on'); const b = $('[data-act="hlink"]'); if (b) b.textContent = `把选中的 ${S.hsel.size || ''} 张关联过去`; },
   hlink: async () => { const vid = $('#hvibe')?.value; if (!vid || !S.hsel.size) return toast('先勾选图'); let n = 0; for (const id of S.hsel) { const e = byId(id); const slot = e?.vibes?.findIndex(v => !v.vibeId); if (e && slot >= 0) { await linkSlot(e, slot, vid); n++; } } S.hsel.clear(); toast(`已关联 ${n} 张`); render(); },
@@ -3950,10 +3974,11 @@ const ACT = {
   'style-index-add': async () => { const n=await promptText('添加常用风格词','','输入原始英文标签'); if(!n)return; const k=normTag(n); S.tags[k]={c:'style',m:1}; await saveTags(); render(); toast('已加入风格词索引'); },
   'robust-add': () => { SET.robust ||= {}; SET.robust.tests ||= []; SET.robust.tests.push({id:uid(),name:'自定义测试',prompt:'',enabled:false}); saveSettings(); render(); },
   'robust-remove': el => { SET.robust.tests=(SET.robust?.tests||[]).filter(x=>x.id!==el.dataset.id); saveSettings(); render(); },
-  'robust-clear-library': () => { SET.robust ||= {}; SET.robust.libraryEntryIds=[]; saveSettings(); const sel=$('#robustLibrary'); if(sel) [...sel.options].forEach(o=>o.selected=false); const p=$('#robustBasePreview'); if(p)p.textContent=$('#robustBase')?.value.trim()||'（尚未选择或输入）'; toast('已清空画谱选择，可以直接填写新串'); },
+  'robust-reset-base':()=>{delete SET.robust.baseOverride;saveSettings();render()},
+  'robust-clear-library': () => { SET.robust ||= {}; SET.robust.libraryEntryIds=[]; saveSettings(); const sel=$('#robustLibrary'); if(sel) [...sel.options].forEach(o=>o.selected=false); const p=$('#robustBasePreview'); if(p)p.value=$('#robustBase')?.value.trim()||''; toast('已清空画谱选择，可以直接填写新串'); },
   'robust-run': async () => {
-    const selectedIds=[...($('#robustLibrary')?.selectedOptions||[])].map(x=>x.value);SET.robust.libraryEntryIds=selectedIds;const libraryBase=S.entries.filter(e=>selectedIds.includes(e.id)).map(e=>e.prompt||'').filter(Boolean);
-    const manualBase=$('#robustBase')?.value.trim()||'';SET.robust.base=manualBase;const base=[...libraryBase,manualBase].filter(Boolean).join(', ');if(!base)return toast('先从画谱选择画师串，或手动填写基准串');
+    const selectedIds=[...($('#robustLibrary')?.selectedOptions||[])].map(x=>x.value);SET.robust.libraryEntryIds=selectedIds;const libraryBase=S.entries.filter(e=>selectedIds.includes(e.id)).map(reusablePrompt).filter(Boolean);
+    const manualBase=$('#robustBase')?.value.trim()||'';SET.robust.base=manualBase;const base=($('#robustBasePreview')?.value??[...libraryBase,manualBase].filter(Boolean).join(', ')).trim();if(!base)return toast('先从画谱选择画师串，或手动填写基准串');
     SET.robust.negative=$('#robustNeg')?.value||'';
     SET.robust.tests=[...document.querySelectorAll('[data-rname]')].map(x=>({id:x.dataset.rname,name:x.value,prompt:$('[data-rprompt="'+x.dataset.rname+'"]')?.value||'',enabled:!!$('[data-renabled="'+x.dataset.rname+'"]')?.checked}));saveSettings();
     if(!SET.nai.key)return toast('先在设置里填写 NAI 生图 Key');
@@ -3966,8 +3991,8 @@ const ACT = {
     S.robustResults.forEach(r=>{if(r.url)URL.revokeObjectURL(r.url)});
     S.robustResults=[]; render();
     for(let i=0;i<tests.length;i++){
-      const t=tests[i]; const msg=toast('鲁棒测试生成中 '+(i+1)+' / '+tests.length+'：'+esc(t.name),600000);
-      try{const out=await genNAI({prompt:[base,t.prompt].filter(Boolean).join(', '),...opts,provider});S.robustResults.push({name:t.name,settings:opts,prompt:[base,t.prompt].filter(Boolean).join(', '),url:URL.createObjectURL(out.blob),seed:out.seed,localId:out.localId});}
+      const t=tests[i],prompt=[SET.robust.sceneFirst!==false?t.prompt:base,SET.robust.sceneFirst!==false?base:t.prompt].filter(Boolean).join(', '); const msg=toast('鲁棒测试生成中 '+(i+1)+' / '+tests.length+'：'+esc(t.name),600000);
+      try{const out=await genNAI({prompt,...opts,provider});S.robustResults.push({name:t.name,settings:opts,prompt,url:URL.createObjectURL(out.blob),seed:out.seed,localId:out.localId});}
       catch(err){S.robustResults.push({name:t.name,prompt:'生成失败：'+err.message,url:''});}
       msg.remove(); if(S.view==='robust')render();
     }
@@ -3981,7 +4006,7 @@ const ACT = {
   'wish-apply-axes': () => { if(!S.wishResult?.axisSuggestions)return; S.wishAxes={...S.wishAxes,...S.wishResult.axisSuggestions}; render(); toast('已应用 AI 建议轴条位置'); },
   'wish-copy': async () => { const p=$('#wishFull')?.value||'',n=$('#wishNegative')?.value||''; if(S.wishResult)Object.assign(S.wishResult,{prompt:p,negativePrompt:n}); try{await navigator.clipboard.writeText(p+'\n\nNegative prompt: '+n);toast('已复制正负面提示词');}catch{toast('复制失败');} },
   'wish-compose': () => { composeWishPositive();composeWishNegative();toast('已按当前选择重新组合'); },
-  'wish-editor': () => { const p=$('#wishFull')?.value||'',n=$('#wishNegative')?.value||'';entryEditor(null,{initialPrompt:p,initialNegative:n,createdBy:"许愿",engine:"nai"}); },
+  'wish-editor': () => { const p=$('#wishFull')?.value||'',n=$('#wishNegative')?.value||'';entryEditor(null,{initialPrompt:p,initialNegative:n,createdBy:"许愿",engine:"nai",useTestDefaults:false}); },
   'wish-save':async el=>{
     const prompt=fixArtists($('#wishFull').value.trim());if(!prompt)return toast('请先生成或填写提示词');
     el.disabled=true;
@@ -4000,17 +4025,24 @@ const ACT = {
     });
   },
   'api-pull':pullImageModels,
+  'api-update': el => {
+    const k=el.dataset.k, profile=selectedApiProfiles[k];
+    if(selectedApiIndex(k)<0)return;
+    Object.assign(profile,k==='text'?textProfile():apiSnapshot(SET[k]));
+    saveSettings();toast('已更新「'+esc(profile.name)+'」');
+  },
   'text-profile-save':async()=>{
     const name=(await promptText('保存文字 API 预设','','例如：我的中转 · Claude'))?.trim();
     if(!name)return;
     const list=SET.text.saved||=[];
     const i=list.findIndex(p=>p.name===name);
     if(i>=0&&!await ask('覆盖同名预设？',esc(name)))return;
-    list[i>=0?i:list.length]={name,...textProfile()};
+    list[i>=0?i:list.length]=selectedApiProfiles.text={name,...textProfile()};
     saveSettings();render();toast('已保存文字 API 预设');
   },
   'text-profile-new':()=>{
-    rememberTextProfile();
+    if(selectedApiIndex('text')<0)rememberTextProfile();
+    delete selectedApiProfiles.text;
     Object.assign(SET.text,textProfile(DEF.text));
     saveSettings();render();
   },
@@ -4026,13 +4058,13 @@ const ACT = {
   },
   'api-auto':el=>{const k=el.dataset.k;const select=$('[data-set="'+k+'.mode"]');select.value='auto';select.dispatchEvent(new Event('change',{bubbles:true}))},
   'api-apply':el=>{const k=el.dataset.k;if(SET[k].base?.trim())try{apiURL(SET[k],k)}catch(e){return toast(esc(e.message))}if(k==='nai')registerModel(SET.nai.model);saveSettings();render();toast('设置已保存')},
-  'api-new':el=>{const k=el.dataset.k,p=SET[k];if((p.base||p.key)&&!p.saved.some(x=>fieldsOfApi.every(f=>JSON.stringify(x[f])===JSON.stringify(apiSnapshot(p)[f]))))p.saved.push({name:'自动保存 '+(p.saved.length+1),...apiSnapshot(p)});Object.assign(p,apiSnapshot(DEF[k]));saveSettings();render()},
+  'api-new':el=>{const k=el.dataset.k,p=SET[k];if(selectedApiIndex(k)<0&&(p.base||p.key)&&!p.saved.some(x=>fieldsOfApi.every(f=>JSON.stringify(x[f])===JSON.stringify(apiSnapshot(p)[f]))))p.saved.push({name:'自动保存 '+(p.saved.length+1),...apiSnapshot(p)});delete selectedApiProfiles[k];Object.assign(p,apiSnapshot(DEF[k]));saveSettings();render()},
   'api-save':async el=>{
     const k=el.dataset.k,p=SET[k],name=(await promptText('保存接口预设','','输入自定义名称'))?.trim();
     if(!name)return;
     const i=p.saved.findIndex(x=>x.name===name);
     if(i>=0&&!await ask('覆盖同名预设？',esc(name)))return;
-    p.saved[i<0?p.saved.length:i]={name,...apiSnapshot(p)};
+    p.saved[i<0?p.saved.length:i]=selectedApiProfiles[k]={name,...apiSnapshot(p)};
     saveSettings();render();toast('已保存到当前浏览器');
   },
 
@@ -4114,23 +4146,23 @@ document.addEventListener('pointerdown', ev => {
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'wishRefInput') { addWishReferenceImages([...t.files]); return; }
-  if(t.id==='robustLibrary'){SET.robust||={};SET.robust.libraryEntryIds=[...t.selectedOptions].map(o=>o.value);saveSettings();const p=$('#robustBasePreview');if(p)p.textContent=[...S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id)).map(e=>e.prompt||''),$('#robustBase')?.value||''].filter(Boolean).join(', ')||'（尚未选择或输入）';return;}
+  if(t.id==='robustLibrary'){SET.robust||={};delete SET.robust.baseOverride;SET.robust.libraryEntryIds=[...t.selectedOptions].map(o=>o.value);saveSettings();const p=$('#robustBasePreview');if(p)p.value=[...S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id)).map(reusablePrompt),$('#robustBase')?.value||''].filter(Boolean).join(', ');return;}
   if(t.dataset.renabled){const x=(SET.robust?.tests||[]).find(x=>x.id===t.dataset.renabled);if(x)x.enabled=t.checked;saveSettings();return;}
   if(t.id==='gptStylePreset'){const p=SET.gpt.stylePresets?.[+t.value];if(p){SET.gpt.stylePrompt=p.text;const a=$('#gptStylePrompt');if(a)a.value=p.text;saveSettings();}const d=$('[data-act="gpt-style-delete"]');if(d)d.disabled=!p;return;}
-  if (t.id === 'wishBaseSelect') { S.wishBaseEntryId=t.value; render(); return; }
   if (t.dataset.wpart !== undefined) { S.wishLocalParts=[...new Set($$('[data-wpart]:checked').map(x=>x.dataset.wpart))]; return; }
   if (t.dataset.wpreset !== undefined) { composeWishNegative(); return; }
-  if(t.dataset.textProfile!==undefined&&t.value!==''){
-    const profile=SET.text.saved?.[+t.value];if(!profile)return;
-    rememberTextProfile();
-    Object.assign(SET.text,textProfile(profile));saveSettings();render();return;
+  if(t.dataset.textProfile!==undefined||t.dataset.profile){
+    const k=t.dataset.profile||'text', profile=t.value===''?null:SET[k].saved?.[+t.value];
+    if(!profile){delete selectedApiProfiles[k];render();return;}
+    if(k==='text'&&selectedApiIndex(k)<0)rememberTextProfile();
+    selectedApiProfiles[k]=profile;
+    Object.assign(SET[k],k==='text'?textProfile(profile):apiSnapshot(profile));
+    if(k==='nai')registerModel(SET.nai.model);
+    saveSettings();render();return;
   }
   if(t.dataset.picker&&t.value){
     const k=t.dataset.picker;SET[k].model=t.value;if(k==='nai')registerModel(t.value);
     $('[data-set="'+k+'.model"]').value=t.value;t.selectedIndex=0;saveSettings();return;
-  }
-  if(t.dataset.profile&&t.value!==''){
-    const k=t.dataset.profile,p=SET[k];Object.assign(p,apiSnapshot(p.saved[+t.value]));if(k==='nai')registerModel(p.model);saveSettings();render();return;
   }
   if (t.dataset.rset) {
     SET.robust ||= {};
@@ -4140,7 +4172,7 @@ document.addEventListener('change', ev => {
   if (t.dataset.set) {
     const v = t.type === 'checkbox' ? t.checked : t.type === 'number' ? (t.value === '' ? null : +t.value) : t.value;
     if(['text.provider','text.base'].includes(t.dataset.set)&&String(v).trim()!==String(getPath(SET,t.dataset.set)||'').trim()){
-      rememberTextProfile();SET.text.modelOptions=[];SET.text.customModels=[];
+      if(selectedApiIndex('text')<0)rememberTextProfile();SET.text.modelOptions=[];SET.text.customModels=[];
     }
     if(t.dataset.set==='text.model'&&String(v).trim()){
       const models=SET.text.customModels||=[];
@@ -4181,7 +4213,9 @@ document.addEventListener('input', ev => {
   else if (t.id === 'wishCustomParts') S.wishCustomParts=t.value;
   else if (t.id === 'wishRevision') S.wishRevision=t.value;
   else if(t.id==='robustNeg'){SET.robust.negative=t.value;saveSettings()}
-  else if (t.id === 'robustBase') { SET.robust ||= {}; SET.robust.base=t.value; saveSettings(); const p=$('#robustBasePreview');if(p)p.textContent=[...(S.entries.filter(e=>(SET.robust.libraryEntryIds||[]).includes(e.id)).map(e=>e.prompt||'')),t.value].filter(Boolean).join(', ')||'（尚未选择或输入）'; }
+  else if(['wishBasePrompt','wishBaseNegative'].includes(t.id)){S.wishBaseDraft={positive:$('#wishBasePrompt').value,negative:$('#wishBaseNegative').value};}
+  else if(t.id==='robustBasePreview'){ SET.robust.baseOverride=t.value; saveSettings(); }
+  else if (t.id === 'robustBase') { SET.robust.base=t.value; delete SET.robust.baseOverride; saveSettings(); const p=$('#robustBasePreview');if(p)p.value=[...S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id)).map(reusablePrompt),t.value].filter(Boolean).join(', '); }
   else if (t.dataset.rname || t.dataset.rprompt) {
     SET.robust ||= {}; SET.robust.tests ||= [];
     const id=t.dataset.rname||t.dataset.rprompt; let x=SET.robust.tests.find(x=>x.id===id);
@@ -5329,20 +5363,26 @@ const trialSizes=['832x1216','1216x832','1024x1024','768x1344','1344x768','640x1
 function sizeMenu(value,label=''){
   return (label?'<option value="">'+label+'</option>':'')+[...new Set([...trialSizes,value].filter(Boolean))].map(z=>`<option value="${esc(z)}" ${value===z?'selected':''}>${esc(z.replace('x',' × '))}</option>`).join('');
 }
+function reusablePrompt(e){return e?.basePrompt??e?.prompt??''}
 function recipeName(e){return S.meta.artistNames?.[groupKey(e)]||e.note||artistsOf(e).map(a=>a.n).join(' · ')||e.prompt?.slice(0,52)||'未命名'}
 function recipePicker(type,ids){
- const all=S.entries.filter(e=>engineOf(e)==="nai"&&e.prompt?.trim()&&(type!=='wish'||wishRecipe(e)));
+ const all=S.entries.filter(e=>engineOf(e)==="nai"&&e.prompt?.trim()&&(type!=='wish'||selectableWishRecipe(e)));
  return `<section class="rcpick" data-picker-kind="${type}"><div class="row-inline"><b>${type==='wish'?'调整已有画师串':'画师串 · 可多选'}</b><button class="btn xs" data-act="rc-clear">清空</button></div>
  <input type="search" class="rcquery" placeholder="搜画风名、画师或备注"><div class="rcgrid">${all.sort((a,b)=>Number(ids.includes(b.id))-Number(ids.includes(a.id))||b.createdAt-a.createdAt).map(e=>`<div class="rcline ${ids.includes(e.id)?'chosen':''}" data-rid="${e.id}">
  ${e.thumbId?`<button data-act="rc-large" data-id="${e.id}" aria-label="放大示意图"><img data-blob="${e.thumbId}" alt=""></button>`:'<small>文字</small>'}
- <button class="rcname" data-act="rc-select" aria-pressed="${ids.includes(e.id)}"><strong>${esc(recipeName(e))}</strong><small>${esc([entryModel(e),artistsOf(e).map(x=>x.n).join(' · ')||e.prompt.slice(0,52)].filter(Boolean).join('　'))}</small></button></div>`).join('')||'<small>暂无可用画师串</small>'}</div><small class="rcsummary muted">${esc(ids.map(byId).filter(Boolean).map(recipeName).join('、')||'未选择')}</small></section>`;
+ <button class="rcname" data-act="rc-select" aria-pressed="${ids.includes(e.id)}"><strong>${esc(recipeName(e))}</strong><small>${esc([entryModel(e),artistsOf(e).map(x=>x.n).join(' · ')||e.prompt.slice(0,52)].filter(Boolean).join('　'))}</small></button></div>`).join('')||'<small>暂无可用画师串</small>'}</div><small class="rcsummary muted">${recipeSelection(ids)}</small></section>`;
+}
+function recipeSelection(ids){
+ return ids.map(byId).filter(Boolean).map(e=>'<button type="button" class="btn xs" data-act="locate-recipe" data-id="'+esc(e.id)+'">定位 · '+esc(recipeName(e))+'</button>').join(' ')||'未选择';
 }
 function selectRecipe(el,clear=false){
  const box=el.closest('.rcpick'),type=box.dataset.pickerKind,row=el.closest('.rcline'),id=row?.dataset.rid;
  if(type==='wish'){
    S.wishBaseEntryId=clear||S.wishBaseEntryId===id?'':id;
-   const sel=$('#wishBaseSelect');sel.value=S.wishBaseEntryId;
-   const prev=$('.wish-base-preview',sel.parentElement);if(prev)prev.remove();
+   const e=byId(S.wishBaseEntryId);S.wishBaseDraft=null;
+   $('#wishBaseFields').hidden=!e;
+   $('#wishBasePrompt').value=reusablePrompt(e);
+   $('#wishBaseNegative').value=e?.negative||'';
  }else{
    const sel=$('#robustLibrary');
    for(const o of sel.options)if(clear||o.value===id)o.selected=!clear&&!o.selected;
@@ -5352,7 +5392,7 @@ function selectRecipe(el,clear=false){
  for(const line of $$('.rcline',box)){
    const on=ids.includes(line.dataset.rid);line.classList.toggle('chosen',on);$('.rcname',line).setAttribute('aria-pressed',on);
  }
- $('.rcsummary',box).textContent=ids.map(byId).filter(Boolean).map(recipeName).join('、')||'未选择';
+ $('.rcsummary',box).innerHTML=recipeSelection(ids);
 }
 function offerScreen(){
  const ids=new Set(S.lastImport||[]),seen=new Set(),keys=new Set();
@@ -5615,7 +5655,7 @@ Object.assign(ACT,{
  'tune-entry':el=>startTune(indexDraft(byId(el.dataset.id))),
  'tune-wish':()=>startTune({scope:S.wishScope||[],prompt:$('#wishFull').value,negative:$('#wishNegative').value,createdBy:'许愿',note:'许愿台'}),
  'tune-test':el=>{const r=S.robustResults[el.dataset.i];return startTune({...r.settings,prompt:r.prompt,seed:r.seed,localId:r.localId,createdBy:'鲁棒测试',note:r.name})},
- 'tune-base':()=>startTune({...SET.robust,prompt:[...S.entries.filter(e=>SET.robust.libraryEntryIds.includes(e.id)).map(e=>e.prompt),$('#robustBase').value].filter(Boolean).join(', '),negative:$('#robustNeg').value}),
+ 'tune-base':()=>startTune({...SET.robust,prompt:$('#robustBasePreview').value,negative:$('#robustNeg').value}),
  'tune-shot':el=>{
    const b=curBoard(),s=b.shots.find(x=>x.id===el.dataset.sid);
    if(b.engine==='gpt')return startTune({...gShot(b,s),engine:'gpt',note:s.beat||'分镜',imageId:s.imgId});
