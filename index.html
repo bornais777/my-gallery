@@ -622,7 +622,10 @@ body[data-view=cards] .fab,body[data-view=story] .fab,body[data-view=settings] .
 .studio :is(select,input,textarea),[data-picker]{max-width:100%;min-width:0}
 .studio .field :is(select,textarea),[data-picker]{width:100%}
 .studio .row-inline,.robust-result .row-inline{flex-wrap:wrap}
-.studio .robust-base-preview .ptxt{max-height:108px;overflow:auto;overflow-wrap:anywhere}
+.robust-base-preview{display:grid;gap:10px;min-width:0}
+.robust-base-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.robust-base-head label{font-weight:600}
+.robust-base-preview textarea{display:block;width:100%;min-height:104px;max-height:45vh}
 .param-grid,.wish-local-options,.studio .wish-axes,.wish-ref-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .studio .wish-local-options .check{display:grid;grid-template-columns:18px 1fr;gap:3px 8px;padding:9px;border-radius:12px;border:1px solid var(--line);cursor:pointer}
 .studio .wish-local-options small{grid-column:2;white-space:normal}
@@ -2927,7 +2930,10 @@ function renderRobust(main) {
     ${recipePicker('robust',SET.robust.libraryEntryIds)}<label hidden><select id="robustLibrary" multiple size="5">${S.entries.filter(e=>engineOf(e)==="nai"&&String(e.prompt||'').trim()).map(e=>`<option value="${e.id}" ${SET.robust.libraryEntryIds.includes(e.id)?'selected':''}>${esc((artistsOf(e).map(a=>a.n).join('、')||'无画师')+' · '+(e.note||e.prompt.slice(0,55)).slice(0,64))}</option>`).join('')}</select><div class="row-inline"><small class="muted">按住 Ctrl（Mac 为 Command）可多选；也可以清空选择后只使用手动输入。</small><button class="btn sm ghost" type="button" data-act="robust-clear-library">清空选择</button></div></label>
     <label class="field"><span>手动追加的基准画师串 / 风格串（可与库内选择并存）</span><textarea id="robustBase" rows="3" placeholder="artist:..., style tags...">${esc(SET.robust.base || '')}</textarea></label>
 <button type="button" class="btn xs" data-act="pick-painter" data-target="robustBase">按分类挑画师</button>
-    <div class="robust-base-preview"><b>当前基准预览</b><textarea id="robustBasePreview" class="mono" rows="4" placeholder="选择画师串或直接编辑完整正面">${esc(SET.robust.baseOverride??basePreview)}</textarea><button type="button" class="btn xs" data-act="robust-reset-base">按所选串重新组合</button></div>
+    <div class="robust-base-preview">
+      <header class="robust-base-head"><label for="robustBasePreview">基准正面提示词</label><button type="button" class="btn xs" data-act="robust-reset-base">按所选串重新组合</button></header>
+      <div class="field"><textarea id="robustBasePreview" class="mono" rows="4" placeholder="选择画师串，或在这里直接改词">${esc(SET.robust.baseOverride??basePreview)}</textarea></div>
+    </div>
     <label class="field"><span>统一负面提示词</span><textarea id="robustNeg" rows="2" placeholder="留空不加负面词">${esc(SET.robust.negative ?? SET.nai.neg)}</textarea></label>
 <h3>02　生成参数</h3><label class="check"><input type="checkbox" data-rset="sceneFirst" ${SET.robust.sceneFirst!==false?'checked':''}> 测试画面词放在画师串之前</label>    <div class="param-grid"><label class="field"><span>测试模型</span><select data-rset="model">${SET.models.map(m=>`<option value="${esc(m.api)}" ${(SET.robust.model||SET.nai.model)===m.api?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label><label class="field"><span>测试尺寸</span><select data-rset="size">${[['832x1216','832×1216 竖'],['1216x832','1216×832 横'],['1024x1024','1024×1024 方']].map(([v,l])=>`<option value="${v}" ${(SET.robust.size||SET.nai.size)===v?'selected':''}>${l}</option>`).join('')}</select></label><label class="field"><span>测试 Steps</span><input type="number" min="1" step="1" data-rset="steps" value="${SET.robust.steps??SET.nai.steps}"></label>
     ${[['scale','CFG Scale',0,100,.1],['cfgRescale','CFG Rescale',0,1,.05],['ucPreset','UC 预设',0,4,1],['seed','Seed',0,4294967295,1]].map(([k,l,min,max,step])=>`<label class="field"><span>${l}</span><input type="number" min="${min}" max="${max}" step="${step}" data-rset="${k}" placeholder="随机" value="${SET.robust[k]??SET.nai[k]??''}"></label>`).join('')}
@@ -3366,7 +3372,7 @@ function packRows(data){
 }
 function pickPainter(el){
  const host=el.closest('.mask')||document;
- const target=el.dataset.target==='board'?$('[data-bf="artist"]',host):$('#'+el.dataset.target,host);
+ const target=$('#'+el.dataset.target,host);
  if(!target)return;
  const people=allPainters(),chosen=new Set();
  const m=openModal(`<h3>从画师索引追加</h3>${poolView('manual',[])}<input class="inp" placeholder="搜索画师" type="search"><div class="poolChecks" id="poolHits" style="max-height:40dvh;overflow:auto"></div><div class="m-actions"><button class="btn" data-act="close">取消</button><button class="btn pri" id="insertArtists">追加所选</button></div>`);
@@ -4470,9 +4476,27 @@ function newLore(n) {
 function newRegex(p = {}) {
   return { id: crypto.randomUUID ? crypto.randomUUID() : uid(), scriptName: p.scriptName || '新正则', findRegex: p.findRegex || '', replaceString: p.replaceString || '', trimStrings: p.trimStrings || [], placement: p.placement?.length ? p.placement : [2], disabled: false, markdownOnly: p.markdownOnly ?? true, promptOnly: p.promptOnly ?? false, runOnEdit: true, substituteRegex: 0, minDepth: null, maxDepth: null };
 }
+function exportLoreName(name) {
+  // SillyTavern saves with a sanitized filename and matches the original book name against its basename.
+  const clean = String(name ?? '').replace(/[<>:"/\\|?*\u0000-\u001f\u0080-\u009f]/g, '').replace(/^[.\s]+|[.\s]+$/g, '');
+  if (!clean || /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(clean)) return '';
+  const encoder = new TextEncoder();
+  let result = '', bytes = 0;
+  for (const char of clean) {
+    bytes += encoder.encode(char).length;
+    if (bytes > 250) break;
+    result += char;
+  }
+  return result.replace(/[.\s]+$/g, '');
+}
 function exportCardJSON(c) {
   const d=normCardJSON({spec:c.spec,data:c.data}).data;
-  if(d.character_book?.entries.length&&!d.character_book.name)d.character_book.name=d.name+' · 世界书';
+  if (d.character_book) {
+    const original = d.character_book.name;
+    const name = exportLoreName(original) || exportLoreName(d.name + ' · 世界书') || '角色世界书';
+    d.character_book.name = name;
+    if (original && d.extensions.world === original) d.extensions.world = name;
+  }
   d.extensions.regex_scripts=d.extensions.regex_scripts.filter(x=>x&&typeof x==='object').map(script=>{
     const normalized={...newRegex(script),...script};
     if(!normalized.id)normalized.id=uid();
@@ -5308,8 +5332,7 @@ function renderStory(main) {
       <label class="field"><span>间隔（秒）</span><input type="number" min="3" data-bf="interval" value="${b.interval}"></label>`:''}
       <div ${b.engine==='gpt'?'hidden':''}>
       ${recipePicker('story',[b.artistEntryId])}
-      <label class="field"><span>统一正面提示词 <em class="muted">每个镜头都会加在最前面，可追加通用预设</em></span><textarea class="auto mono" rows="3" data-bf="artist" placeholder="artist:xxx, 1girl, detailed background, ...">${esc(b.artist)}</textarea></label>${presetBar('shared','artist')}
-<button type="button" class="btn xs" data-act="pick-painter" data-target="board">按分类挑画师</button>
+      <button type="button" class="btn xs" data-act="bd-edit-artists">编辑画师串</button>
       <details class="gparams" ${S.bdParams ? 'open' : ''}><summary>生图参数</summary>
         <label class="check"><input type="checkbox" data-bf="multiCharacter" ${b.multiCharacter !== false ? 'checked' : ''}> 多角色分离提示词</label>
         <div class="f3"><label class="field"><span>Steps</span><input type="number" min="1" max="50" data-bf="steps" value="${b.steps ?? SET.nai.steps}"></label><label class="field"><span>CFG / Scale</span><input type="number" step="0.1" data-bf="scale" value="${b.scale ?? SET.nai.scale}"></label><label class="field"><span>CFG Rescale</span><input type="number" min="0" max="1" step="0.05" data-bf="cfgRescale" value="${b.cfgRescale ?? 0}"></label></div>
@@ -5435,6 +5458,18 @@ Object.assign(ACT, {
   },
   'bd-shot-del': async el => { const [b, s] = bShot(el); if (!s) return; if (s.status === 'run') return toast('这张正在生成'); b.shots = b.shots.filter(x => x !== s); for (const id of [s.imgId, s.thumbId]) if (id && !blobRefd(id)) await DB.del('blobs', id); await putBoard(b); render(); },
   'bd-shot-move': el => { const [b, s] = bShot(el); const i = b.shots.indexOf(s), j = i + +el.dataset.d; if (j < 0 || j >= b.shots.length) return; [b.shots[i], b.shots[j]] = [b.shots[j], b.shots[i]]; putBoard(b); render(); },
+  'bd-edit-artists': () => {
+    const b=curBoard();
+    const m=openModal(`<h3>编辑分镜画师串</h3><label class="field"><span>画师与画风词</span><textarea rows="5" id="bdArtistPrompt">${esc(b.artist||'')}</textarea></label>
+      <button type="button" class="btn xs" data-act="pick-painter" data-target="bdArtistPrompt">按分类挑画师</button>
+      <div class="m-actions"><button class="btn" data-act="close">取消</button><button class="btn pri" id="bdArtistSave">保存</button></div>`);
+    $('#bdArtistSave',m).onclick=async()=>{
+      b.artist=$('#bdArtistPrompt',m).value.trim();
+      await putBoard(b);
+      b.shots.forEach(s=>refreshFinalPrompt(b,s));
+      closeModal(m);
+    };
+  },
   'bd-shot-add': () => { const b = curBoard(); b.shots.push({ id: uid(), beat: '新镜头', cn: '', tags: '', chars: b.characters.length ? [0] : [], actions: {}, orientation: 'portrait', useSetting: true, status: 'idle' }); putBoard(b); render(); },
   'bd-shot-char': el => { const [b, s] = bShot(el); const k = +el.dataset.k; s.chars = (s.chars || []).includes(k) ? s.chars.filter(x => x !== k) : [...(s.chars || []), k].sort(); putBoard(b); const card = $(`.shot[data-sid="${s.id}"]`); if (card) { card.outerHTML = shotHTML(b, s, b.shots.indexOf(s)); growAll($(`.shot[data-sid="${s.id}"]`)); observeThumbs(); } },
   'bd-char-add': () => { const b = curBoard(); b.characters.push({ name: '角色 ' + (b.characters.length + 1), tags: '1girl' }); putBoard(b); render(); },
@@ -5454,7 +5489,7 @@ function boardField(t) {
     if (['multiCharacter','qualityToggle','steps','scale','cfgRescale','sampler','noiseSchedule','ucPreset'].includes(k)) b.shots.forEach(s => refreshFinalPrompt(b, s));
     if(['size','engine','gSize'].includes(k)){boardSaveSoon(b);renderStory($('#main'));observeThumbs();return true}
     if (k === 'mode') { boardSaveSoon(b); renderStory($('#main')); return true; }
-    if (['gStyle','gPrompt','artist', 'quality', 'setting'].includes(k)) b.shots.forEach(s => refreshFinalPrompt(b, s));
+    if (['gStyle','gPrompt','artist','scenePrompt','quality','setting'].includes(k)) b.shots.forEach(s => refreshFinalPrompt(b, s));
   } else if (t.dataset.bc) {
     const [i, f] = t.dataset.bc.split(':'); const c = b.characters[+i]; if (!c) return true; c[f] = (f === 'posX' || f === 'posY') ? (t.value === '' ? null : +t.value) : t.value;
     if (f === 'tags') b.shots.forEach(s => refreshFinalPrompt(b, s));
@@ -5474,7 +5509,6 @@ document.addEventListener('change', async ev => {
   if (t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'number') { if (boardField(t)) { if (t.dataset.bf === 'fixedSeed') renderStory($('#main')); return; } }
   const b = curBoard();
   if(t.id==='gRow'&&byId(t.value)){const input=$('[data-bf="gPrompt"]');input.value=byId(t.value).prompt;input.dispatchEvent(new Event('input',{bubbles:true}));t.value='';return}
-  if (t.id === 'bdRow') { const e = byId(t.value); if (e) { b.artist = boardPromptOf(e); b.negative = typeof e.negative === 'string' ? e.negative : SET.nai.neg; const p = $('[data-bf="artist"]'); if (p) { p.value = b.artist; autoGrow(p); } const n = $('[data-bf="negative"]'); if (n) n.value = b.negative; S.bdParams = true; const gp = $('.gparams'); if (gp) gp.open = true; b.shots.forEach(s => refreshFinalPrompt(b, s)); boardSaveSoon(b); } t.value = ''; }
   if (t.id === 'bdCard') {
     const c = S.cards.find(x => x.id === t.value); t.value = ''; if (!c) return;
     if (!aiReady()) { b.charsText = `${c.data.name}：${c.data.description.slice(0, 400)}`; }
