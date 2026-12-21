@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "画谱 · 原图收藏",
+  "description": "仅在右键收藏或 Alt 点击时读取指定 Discord 原图。",
+  "version": "1.0.1",
+  "permissions": [
+    "contextMenus",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://cdn.discordapp.com/*",
+    "https://bornais777.github.io/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://discord.com/*",
+        "https://*.discord.com/*"
+      ],
+      "js": [
+        "click.js"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "画谱 · 原图收藏"
+  }
+}
