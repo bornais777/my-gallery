@@ -27,7 +27,13 @@ chrome.contextMenus.onClicked.addListener((info,tab)=>{
 });
 chrome.runtime.onMessage.addListener((msg,sender)=>{
  if(!sender.tab)return;
- if(msg.openGallery)galleryTab(true).catch(()=>status(sender.tab.id,'!','请手动打开画谱'));
+ if(msg.openGallery)galleryTab(true).then(tab=>chrome.scripting.executeScript({
+  target:{tabId:tab.id},world:'MAIN',args:[gallery],func:async base=>{
+   if(![base,base+'index.html'].includes(location.origin+location.pathname))return;
+   await window.galleryReady;
+   if(typeof showOriginalReview==='function')showOriginalReview();
+  }
+ })).catch(()=>status(sender.tab.id,'!','请手动打开画谱'));
  else if(msg.src)enqueue(msg.src,sender.tab.id);
 });
 async function collect(src,id){
@@ -53,7 +59,7 @@ async function collect(src,id){
   await new Promise(r=>setTimeout(r,150));
  }
  const [out]=await chrome.scripting.executeScript({target:{tabId:tab.id},world:'MAIN',args:[gallery,data,blob.type],func:async(base,encoded,type)=>{
-  if(![base,base+'index.html'].includes(location.origin+location.pathname)||!window.galleryReady||typeof quickCollect!=='function')return null;
+  if(![base,base+'index.html'].includes(location.origin+location.pathname)||!window.galleryReady||typeof quickCollect!=='function'||!quickCollect.reviewOnly)return null;
   try{
    const ready=await Promise.race([window.galleryReady.then(()=>true),new Promise(r=>setTimeout(()=>r(false),30000))]);
    if(!ready)return {waiting:true};
@@ -62,8 +68,8 @@ async function collect(src,id){
   }catch{return {error:true}}
  }});
  if(!out?.result)throw Error('未连接到画谱，请刷新画谱页面后再试');
- const {ok,dup,waiting,error}=out.result;
+ const {ok,dup,waiting,error,plain}=out.result;
  if(waiting)throw Error('画谱还在同步，请等待完成后重试');
  if(error)throw Error('画谱处理失败，请检查存储空间和同步状态');
- await status(id,ok?'✓':dup?'=':'!',ok?'已收藏到画谱':dup?'已收藏过，跳过':'没有读到有效配方，未收藏。请使用带参数的原图，或复制作者分享的文字串。',true);
+ await status(id,ok?'✓':dup?'=':'!',ok?'已送到图库 → 原图收藏待审核'+(plain?'，无参数，请补填配方':''):dup?'待审区或库内已有相同原图':'未能保存到待审区，请检查图片格式和本机空间',true);
 }

@@ -18,7 +18,7 @@ async function extension(){
  onRightClick({menuItemId:'save',srcUrl:'https://media.discordapp.net/attachments/ok?width=400'},{id:3});
  await vm.runInContext('queue',ctx);
  assert.equal(messages.at(-1).id,3);
- assert.equal(messages.at(-1).text,'已收藏到画谱');
+ assert.equal(messages.at(-1).text,'已送到图库 → 原图收藏待审核');
  assert(messages.some(m=>m.text.includes('读取失败')));
  calls.pop();
  assert.deepEqual(calls,[bytes.toString('base64'),bytes.toString('base64')]);

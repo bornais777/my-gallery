@@ -8,7 +8,7 @@ function notice(text,ready=false){
  panel.textContent='画谱 · '+text;
  if(ready){
   const open=document.createElement('button');
-  open.textContent='查看画谱';open.style.cssText='margin-left:12px;color:#cfc7ff;cursor:pointer';
+  open.textContent='查看待审';open.style.cssText='margin-left:12px;color:#cfc7ff;cursor:pointer';
   open.onclick=()=>chrome.runtime.sendMessage({openGallery:true}).catch(()=>notice('请刷新 Discord 后再试'));
   panel.append(open);
  }
