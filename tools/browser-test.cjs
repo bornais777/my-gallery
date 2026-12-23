@@ -9,6 +9,35 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.goto('http://localhost/');
  const ev=x=>p.evaluate(x);
  await ev('window.galleryReady');
+ await ev(`S.entries=['A','B','C'].map(id=>({id,engine:'nai',prompt:'artist:'+id,negative:'neg'+id,note:id,tokens:tokenize('artist:'+id),params:{},vibes:[],chars:[]}));S.view='robust';render()`);
+ const pick=id=>p.click('[data-rid="'+id+'"] [data-act=rc-select]');
+ await pick('A');await pick('B');assert.deepEqual(await ev('SET.robust.libraryEntryIds'),['B']);
+ assert.equal(await p.inputValue('#robustNeg'),'negB');
+ await p.fill('#robustBasePreview','edited');await ev('render()');assert.equal(await p.inputValue('#robustBasePreview'),'edited');
+ await ev("S.view='wish';render()");
+ await pick('A');await pick('B');assert.deepEqual(await ev('S.wishIds'),['B']);
+ await p.click('[data-act=wish-multi]');await pick('A');await pick('C');
+ await p.fill('#wishManual','watercolor');
+ assert.equal(await p.inputValue('#wishBasePrompt'),'artist:B, artist:A, artist:C, watercolor');
+ await ev(`SET.text.key='test';window.rounds=[];aiChat=async m=>{rounds.push(JSON.parse(m[1].content));return JSON.stringify({artists:'artist:A, artist:B',styles:'style'+rounds.length,negative:'blur'})}`);
+ await p.click('[data-act=wish-mix]');await p.click('#mixRoll');await p.fill('#mixRequest','串 1 的光影');await p.click('#mixRoll');
+ assert.deepEqual(await ev("rounds.map(x=>x.request)"),['','串 1 的光影']);
+ assert.deepEqual(await ev("rounds[0].items.map(x=>x.name)"),['B','A','C','手动追加']);
+ await p.click('#mixPrev');await p.click('#mixApply');assert.match(await p.inputValue('#wishFull'),/style1/);
+ await p.click('[data-act=wish-compose]');await p.click('[data-act=wish-multi]');assert.deepEqual(await ev('S.wishIds'),['B']);
+ await p.click('[data-act=pick-painter]');await p.check('#poolHits input[value=a]');await p.click('#insertArtists');assert.match(await p.inputValue('#wishManual'),/artist:A/);
+ await ev("S.entries=[];S.view='home';render()");
+ const bridge=require('node:fs').readFileSync('extension/worker.js','utf8').split('func:async')[1].split('\n }});')[0];
+ const results=await ev(`(async()=>{
+ const raw=await new Promise(r=>document.createElement('canvas').toBlob(r));
+ const tagged=await writePNGText(raw,{Description:'artist:ext'});
+ const collect=async${bridge}
+ };
+ const res=[];for(const blob of [raw,tagged,tagged])res.push(await collect(location.href,await blobToB64(blob),blob.type));return res;
+ })()`);
+ assert.deepEqual(results.map(r=>[r.ok,r.dup,r.bad]),[[0,0,1],[1,0,0],[0,1,0]]);
+ await ev("for(const e of S.entries)DB.del('entries',e.id);S.entries=[];SET.text.key='';S.createdOnly=false");
+
  await ev("S.view='library';render()");
  await p.click('[data-act=ai-inbox]');
  const batch={batch:'test',items:[{prompt:'artist:A, red hair',name:'X',state:'已收藏',wish:true,images:['https://example.com/x'],author:'<img onerror=x>'},{prompt:'artist:B'},{prompt:'artist:A, red hair',source:'test'}]};

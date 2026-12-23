@@ -5,16 +5,22 @@ async function extension(){
  assert(JSON.parse(read('extension/manifest.json')).action);
  const hook={addListener(){}},url='https://bornais777.github.io/my-gallery/';
  const bytes=Buffer.alloc(50003,170);
- const calls=[];
- const chrome={runtime:{onInstalled:hook,onMessage:hook},contextMenus:{onClicked:hook},
-  tabs:{query:async()=>[{id:1,url}],get:async()=>({url,status:'complete'})},
+ const calls=[],messages=[];let onRightClick;
+ const chrome={runtime:{onInstalled:hook,onMessage:hook},contextMenus:{onClicked:{addListener(fn){onRightClick=fn}}},
+  tabs:{sendMessage:async(id,msg)=>messages.push({id,...msg}),query:async()=>[{id:1,url}],get:async()=>({url,status:'complete'})},
   scripting:{executeScript:async({args})=>{calls.push(args[1]);return [{result:{ok:1}}]}}};
- const ctx=vm.createContext({chrome,URL,btoa,fetch:async u=>({ok:u.pathname.endsWith('ok'),blob:async()=>new Blob([bytes])})});
+ const ctx=vm.createContext({chrome,URL,btoa,AbortSignal,fetch:async u=>({ok:u.pathname.endsWith('ok'),blob:async()=>new Blob([bytes])})});
  vm.runInContext(read('extension/worker.js'),ctx);
  const run=id=>ctx.enqueue('https://media.discordapp.net/attachments/'+id);
  await run('fail');await run('ok');
  chrome.action={setBadgeText:async()=>{throw Error('badge')}};
  await Promise.all([run('fail'),run('ok')]);
+ onRightClick({menuItemId:'save',srcUrl:'https://media.discordapp.net/attachments/ok?width=400'},{id:3});
+ await vm.runInContext('queue',ctx);
+ assert.equal(messages.at(-1).id,3);
+ assert.equal(messages.at(-1).text,'已收藏到画谱');
+ assert(messages.some(m=>m.text.includes('读取失败')));
+ calls.pop();
  assert.deepEqual(calls,[bytes.toString('base64'),bytes.toString('base64')]);
 }
 function submit(){
