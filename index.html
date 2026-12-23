@@ -1571,7 +1571,7 @@ async function analyzeClean(rows,progress){
 }
 function cleanPreview(rows){
  const m=openModal(`<div class="ed-head"><h3>去污染 · ${rows.length} 条</h3><button class="btn sm" data-act="close">关闭</button></div>
- <p class="muted sm">点标签切换去留。高亮词会移到「画面词」，只改本次选择。复制、二改和酒馆导出使用保留部分，原文可以恢复。</p>
+ <p class="muted sm">点标签切换去留。高亮词会移到「画面词」，只改本次选择。复制、二改和JSON 导出使用保留部分，原文可以恢复。</p>
  <div class="row-inline" style="flex-wrap:wrap"><button class="btn sm" id="cleanZh" title="使用现有文字模型翻译展开的标签">翻译展开项</button><button class="btn sm" id="cleanAI">AI 复核正负面</button><span id="cleanReport" class="muted sm">已按分类预选，未识别的词默认保留。可手动点选或用 AI 复核。</span></div>
  <div class="cleanRows"></div>${rows.some(r=>r.e.cleanup)?'<div class="row-inline"><button class="btn sm" data-restore="all">全部恢复</button><button class="btn sm" data-restore="negative">只恢复负面</button></div>':''}<div class="m-actions"><button class="btn" data-act="close">取消</button><button id="cleanApply" class="btn pri"></button></div>`,{wide:true});
  for(const button of $$('[data-restore]',m))button.onclick=async()=>{if(await restoreClean(rows.map(r=>byId(r.e.id)),button.dataset.restore))closeModal(m)};
@@ -1679,7 +1679,7 @@ function presetOptions(kind){
 function presetContext(el){
  const bar=el.closest('.reuseBar'),sel=$('select',bar),{bank:kind,target}=bar.dataset;
  const m=bar.closest('.mask'),field=m?$('#edTestTags',m):$('[data-bf="'+target+'"]');
- return {bar,kind,field,m,p:(S.meta.wordPresets||[]).find(x=>!x.removed&&x.kind===kind&&x.id===sel.value)};
+ return {bar,kind,field,m,p:(S.meta.wordPresets||[]).find(x=>!x.removed&&x.kind===kind&&String(x.id)===sel.value)};
 }
 async function writePreset(item){
  const next=mergeIndex([item],S.meta.wordPresets||[]);
@@ -1700,6 +1700,7 @@ async function saveWords(el){
 }
 function useWords(el,append){
  const {kind,field,p,m}=presetContext(el);if(!p)return toast('请先选择预设');
+ if(append&&field.beforePreset!=null)field.value=field.beforePreset;
  field.value=append&&field.value.trim()?field.value.trim()+(kind==='custom'?'\n':', ')+p.value:p.value;
  field.dispatchEvent(new Event('input',{bubbles:true}));
  if(m&&!append&&p.theme!==undefined){
@@ -2165,7 +2166,7 @@ async function importTavernFiles(files){
     try{
       const data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
       const items=Array.isArray(data)?data:Array.isArray(data?.presets)?data.presets:data?.positivePrompt||data?.prompt?[data]:null;
-      if(!items?.length)throw Error('没有找到酒馆画师串');
+      if(!items?.length)throw Error('没有找到JSON 画师串');
       for(const [index,item] of items.entries()){
         try{
           const prompt=fixArtists(String(item?.positivePrompt??item?.prompt??'')).trim();
@@ -2238,8 +2239,89 @@ async function importTavernFiles(files){
   };
   draw();
 }
-async function exportTavernSelected(withImages=true){
- const selected=S.entries.filter(e=>S.selected.has(e.id));
+function exportChoices(){
+ const rows=S.entries.filter(e=>S.selected.has(e.id));
+ if(!rows.length)return toast('请先勾选画师串');
+ const m=openModal(`<h3>导出 · ${rows.length} 条</h3>
+ <div style="display:grid;gap:10px">${['JSON 格式 · 原图','JSON · 纯词','Word · 无元数据','Word · 元数据'].map((name,i)=>`<button class="btn" data-format="${i}">${ic('download',15)}${name}</button>`).join('')}</div>
+ <p class="muted sm">预览图册仅含编号、名称和重新编码的图片，请检查名称是否含配方。交付版包含原图、正负面与参数，原图可能带有清理前的信息。请确认有权分发。</p>
+ <div class="m-actions"><small></small><button class="btn" data-act="close">关闭</button></div>`);
+ const buttons=$$('[data-format]',m);
+ for(const b of buttons)b.onclick=async()=>{
+  buttons.forEach(x=>x.disabled=true);
+  try{
+   const i=+b.dataset.format;
+   if(i<2)await exportTavernSelected(i===0,rows);
+   else await wordRecipes(rows,i===3,t=>$('.m-actions small',m).textContent=t);
+   closeModal(m);
+  }catch(err){toast('导出失败 · '+esc(err.message))}
+  finally{buttons.forEach(x=>x.disabled=false)}
+ };
+}
+// Minimal ZIP (stored entries, ASCII part names). Images are already compressed.
+function wordPackage(){
+ const parts=[],directory=[],encoder=new TextEncoder();let offset=0;
+ function add(path,data){
+  const name=encoder.encode(path),bytes=typeof data==='string'?encoder.encode(data):data;
+  if(offset+bytes.length+100+name.length>0xffffffff||directory.length>=65534)throw Error('文件过大，请分批导出');
+  const header=new Uint8Array(30+name.length),v=new DataView(header.buffer);
+  v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,33,true);
+  v.setUint32(14,crc32(bytes),true);v.setUint32(18,bytes.length,true);v.setUint32(22,bytes.length,true);
+  v.setUint16(26,name.length,true);header.set(name,30);
+  const central=new Uint8Array(46+name.length),c=new DataView(central.buffer);
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);central.set(header.subarray(4,30),6);
+  c.setUint32(42,offset,true);central.set(name,46);
+  directory.push(central);parts.push(header,bytes);offset+=header.length+bytes.length;
+ }
+ function finish(){
+  const end=new Uint8Array(22),v=new DataView(end.buffer);
+  v.setUint32(0,0x06054b50,true);v.setUint16(8,directory.length,true);v.setUint16(10,directory.length,true);
+  v.setUint32(12,directory.reduce((n,b)=>n+b.length,0),true);v.setUint32(16,offset,true);
+  return new Blob([...parts,...directory,end],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+ }
+ return {add,finish};
+}
+async function wordRecipes(rows,full,progress=()=>{}){
+ const zip=wordPackage(),ns='http://schemas.openxmlformats.org/',rel=ns+'officeDocument/2006/relationships',draw=ns+'drawingml/2006/';
+ const relationships=s=>`<Relationships xmlns="${ns}package/2006/relationships">${s}</Relationships>`;
+ zip.add('[Content_Types].xml',`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="webp" ContentType="image/webp"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+ zip.add('_rels/.rels',relationships(`<Relationship Id="root" Type="${rel}/officeDocument" Target="word/document.xml"/>`));
+ let body='',links='',missing=0;
+ const xml=v=>esc(String(v).toWellFormed().replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,''));
+ const line=(s,heading=false,br=false)=>`<w:p><w:pPr>${br?'<w:pageBreakBefore/>':''}<w:spacing w:after="120"/><w:jc w:val="${heading?'center':'left'}"/></w:pPr><w:r><w:rPr>${heading?'<w:b/>':''}<w:sz w:val="${heading?32:21}"/></w:rPr><w:t xml:space="preserve">${xml(s).replace(/\r?\n/g,'</w:t><w:br/><w:t xml:space="preserve">')}</w:t></w:r></w:p>`;
+ for(const [i,e] of rows.entries()){
+  const n=i+1;progress(n+' / '+rows.length);
+  const name=S.meta.artistNames?.[groupKey(e)]||e.note||'';
+  body+=line(String(n).padStart(2,'0')+'  '+name,true,i>0);
+  const source=await getBlob(e.origId)||(!full&&await getBlob(e.thumbId));
+  if(source){
+   const img=full?source:(await makeThumb(source,1600,'image/jpeg')).blob;
+   const h=new Uint8Array(await img.slice(0,12).arrayBuffer());
+   const ext=h[0]===137?'png':h[0]===255?'jpg':h[0]===82?'webp':'';
+   if(!ext||(!full&&ext!=='jpg'))throw Error('第 '+n+' 张图片格式不支持');
+   const size=await createImageBitmap(img),scale=Math.min(5800000/size.width,(full?4250000:8100000)/size.height);
+   const dims='cx="'+Math.round(size.width*scale)+'" cy="'+Math.round(size.height*scale)+'"';size.close();
+   const put=async(b,path)=>{zip.add('word/'+path,new Uint8Array(await b.arrayBuffer()));return path};
+   const path=await put(img,'media/'+n+'.'+ext);
+   const preview=ext==='webp'?await put(await toPNG(img),'media/'+n+'.png'):path;
+   links+=`<Relationship Id="i${n}" Type="${rel}/image" Target="${preview}"/>`;
+   if(preview!==path)links+=`<Relationship Id="source${n}" Type="${rel}/image" Target="${path}"/>`;
+   body+=`<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent ${dims}/><wp:docPr id="${n}" name="Image ${n}"/><a:graphic><a:graphicData uri="${draw}picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="Image ${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="i${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${dims}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  }else{missing++;body+=line('暂无图片')}
+  if(full){
+   body+=line('正面　'+reusablePrompt(e))+line('负面　'+(e.negative||'未提供'));
+   if(e.prompt&&e.prompt!==reusablePrompt(e))body+=line('完整提示词　'+e.prompt);
+   const params=document.createElement('div');params.innerHTML=reviewParams(e.params||{});
+   body+=line('参数　'+Array.from(params.children,x=>x.textContent).join('   '));
+  }
+ }
+ if(missing&&!await ask('有 '+missing+' 条缺少图片','继续导出会在这些位置注明暂无图片。'))return;
+ zip.add('word/_rels/document.xml.rels',relationships(links));
+ zip.add('word/document.xml',`<w:document xmlns:w="${ns}wordprocessingml/2006/main" xmlns:r="${rel}" xmlns:wp="${draw}wordprocessingDrawing" xmlns:a="${draw}main" xmlns:pic="${draw}picture"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1080" w:bottom="1080" w:left="1080" w:right="1080" w:header="480" w:footer="480" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+ download((full?'画师串配方':'画风预览图册')+'-'+rows.length+'.docx',zip.finish());
+}
+
+async function exportTavernSelected(withImages=true,selected=S.entries.filter(e=>S.selected.has(e.id))){
  if(!selected.length)return toast('请先到画师串页开启多选并选中要导出的串');
  const out=[];
  for(const e of selected){
@@ -2255,8 +2337,8 @@ async function exportTavernSelected(withImages=true){
   out.push(preset);
  }
  const stamp=new Date().toISOString().slice(0,10).replaceAll('-','');
- download((withImages?'huapu-tavern-presets-':'huapu-tavern-text-')+stamp+'.json',new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
- toast('已导出 '+out.length+' 条酒馆格式画师串');
+ download((withImages?'huapu-presets-':'huapu-text-')+stamp+'.json',new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+ toast('已导出 '+out.length+' 条 JSON 画师串');
 }
 
 async function importLib(file) {
@@ -2479,11 +2561,48 @@ function reviewImage(url,label){
  };
  img.src=url;b.append(img);return b;
 }
+const chosenOriginals=new Set();
+function plainOriginal(r){
+ const m=r.meta||{};
+ return ![r.positive,r.negative,r.name,m.prompt,m.negative,r.folder,...(m.chars||[])].some(x=>String(x??'').trim())&&!m.vibes?.length&&
+  !Object.entries(m.params||{}).some(([k,v])=>!['width','height'].includes(k)&&v!=null&&v!=='');
+}
 async function renderOriginals(root,keys){
+ const present=new Set(keys);
+ for(const k of chosenOriginals)if(!present.has(k))chosenOriginals.delete(k);
  root.className='';
  const total=Math.max(1,Math.ceil(keys.length/12));reviewPage=Math.min(reviewPage,total-1);
  root.innerHTML=`<div class="srow wrap"><small>仅保存在本机。可补填正负面，送回后才进入画师串库。</small><button class="btn sm" data-act="quick-collect">添加原图</button></div>
+ <div class="srow wrap" style="margin:12px 0"><label><input type="checkbox" data-pick-all> 全选所有页</label><button class="btn sm" data-drop></button><button class="btn sm danger" data-clear>${ic('trash',14)}清空无元数据</button></div>
  <div class="reviewGrid"></div><div class="srow wrap"><button class="btn xs" data-prev ${reviewPage?'':'disabled'}>上一页</button>${reviewPage+1} / ${total}<button class="btn xs" data-next ${reviewPage+1<total?'':'disabled'}>下一页</button></div>`;
+ const all=$('[data-pick-all]',root),drop=$('[data-drop]',root);
+ const sync=()=>{
+  all.checked=keys.length>0&&chosenOriginals.size===keys.length;
+  all.indeterminate=!!chosenOriginals.size&&!all.checked;
+  drop.disabled=!chosenOriginals.size;
+  drop.textContent='移出所选 · '+chosenOriginals.size;
+  for(const input of $$('[data-pick]',root))input.checked=chosenOriginals.has(input.value);
+ };
+ all.onchange=()=>{chosenOriginals.clear();if(all.checked)keys.forEach(k=>chosenOriginals.add(k));sync()};
+ sync();
+ async function removeBatch(plain){
+  const list=[];
+  for(const key of plain?keys:[...chosenOriginals]){
+   if(!plain){list.push(key);continue}
+   const r=await DB.kvGet(key);if(r&&plainOriginal(r))list.push(key);
+  }
+  if(!list.length)return toast('没有可清理的空图');
+  if(!await ask('移出 '+list.length+' 张待审原图？', (plain?'处理所有页，保留已补词、命名或分类的图片。':'包含所选图片及其手填内容。')+'本机待审副本移出后无法恢复。'))return;
+  await DB.tx('kv','readwrite',os=>{
+   for(const key of list){
+    const req=os.get(key);
+    req.onsuccess=()=>{if(req.result&&(!plain||plainOriginal(req.result.v)))os.delete(key)};
+   }
+  });
+  if(root.isConnected)render();
+ }
+ drop.onclick=()=>removeBatch(false).catch(()=>toast('批量移出失败'));
+ $('[data-clear]',root).onclick=()=>removeBatch(true).catch(()=>toast('清理失败'));
  $('[data-prev]',root).onclick=()=>{reviewPage--;render()};
  $('[data-next]',root).onclick=()=>{reviewPage++;render()};
  const grid=$('.reviewGrid',root);
@@ -2492,7 +2611,7 @@ async function renderOriginals(root,keys){
   const r=await DB.kvGet(key);if(!root.isConnected)return;if(!r)continue;
   const {blob,meta,hash,time}=r,url=URL.createObjectURL(blob);localURLs.push(url);
   const card=document.createElement('article');card.className='glass reviewCard';
-  card.innerHTML=`<div class="reviewStrip"></div><div class="srow wrap"><b>${meta.prompt?'已解析':'无配方 · 可手填'}</b><small>${fmtTime(time)}</small></div>
+  card.innerHTML=`<div class="reviewStrip"></div><div class="srow wrap"><label><input data-pick type="checkbox" aria-label="选择原图"> 选择</label><b>${meta.prompt?'已解析':'无配方 · 可手填'}</b><small>${fmtTime(time)}</small></div>
    <div class="reviewParams">${reviewParams(meta.params)}</div>
    <label class="field"><span>正面提示词</span><textarea data-pos rows="4" placeholder="无元数据，请粘贴画师串后送回">${esc(r.positive??meta.prompt)}</textarea></label>
    <label class="field"><span>负面提示词</span><textarea data-neg rows="2">${esc(r.negative??meta.negative)}</textarea></label>
@@ -2504,6 +2623,8 @@ async function renderOriginals(root,keys){
    <div class="srow wrap"><button class="btn sm pri" data-approve>送回画师串</button><button class="btn sm" data-download>下载</button><button class="btn sm" data-skip>移出待审</button></div>`;
   $('.reviewStrip',card).append(reviewImage(url,'收藏原图'));grid.append(card);
   const field=k=>$('[data-'+k+']',card);
+  const pick=field('pick');pick.value=key;pick.checked=chosenOriginals.has(key);
+  pick.onchange=ev=>{ev.stopPropagation();if(pick.checked)chosenOriginals.add(key);else chosenOriginals.delete(key);sync()};
   field('download').onclick=()=>download('原图-'+time+'.'+(blob.type==='image/jpeg'?'jpg':blob.type.split('/')[1]||'png'),blob);
   const draft=()=>({positive:field('pos').value,negative:field('neg').value,name:field('title').value,folder:field('folder').value,wish:field('wish').checked});
   card.onchange=()=>DB.tx('kv','readwrite',os=>{
@@ -2735,7 +2856,7 @@ function renderHome(main) {
     <div class="welcome glass"><p>从这里开始</p><div class="wel-btns">
       <button class="wbtn" data-act="add-img">${ic('image', 22)}<b>添加图片</b><span>原图自动读参数，截图可让 AI 识别</span></button>
       <button class="wbtn" data-act="add-text">${ic('text', 22)}<b>添加文字串</b><span>粘贴提示词，可直接生图</span></button>
-      <button class="wbtn" data-act="import-tavern">${ic('folder',22)}<b>导入画师串</b><span>酒馆 JSON，可先预览</span></button>
+      <button class="wbtn" data-act="import-tavern">${ic('folder',22)}<b>导入画师串</b><span>JSON，可先预览</span></button>
       <button class="wbtn" data-act="add-vibe">${ic('vibe', 22)}<b>上传 vibe</b><span>.naiv4vibe 或图片</span></button>
       <button class="wbtn" data-act="view" data-v="settings">${ic('gear', 22)}<b>设置</b><span>API、GitHub 同步、导入备份</span></button>
     </div></div></div>`;
@@ -3194,7 +3315,7 @@ function renderBulk() {
    <button class="btn sm" data-act="sel-all">全选当前</button>
    <button class="btn sm pri" data-act="reclassify-selected">${ic('wand', 13)}去污染</button>
    <button class="btn sm" data-act="bulk-move">${ic('folder', 13)}移动</button>
-   <button class="btn sm" data-act="export-tavern-selected" title="原图可能含清理前的 PNG 参数">酒馆导出 · 带原图</button><button class="btn sm" data-act="export-text-only">酒馆导出 · 纯词</button>
+   <button class="btn sm" data-act="export-choices">${ic('download',14)}导出</button>
    <button class="btn sm" data-act="bulk-wish" data-mode="on">参与许愿</button><button class="btn sm" data-act="bulk-wish" data-mode="off">仅收藏</button>
    <button class="btn sm" data-act="bulk-star">${ic('star', 13)}星标</button>
    <button class="btn sm" data-act="bulk-unstar">取消星标</button>
@@ -3552,8 +3673,8 @@ function renderSettings(main) {
    </section>
    <section class="scard glass"><h3>${ic('folder')}备份与数据</h3>
      <div class="srow wrap"><button class="btn" data-act="export-full">导出备份（含图片）</button><button class="btn" data-act="export-data">导出备份（仅数据）</button><button class="btn" data-act="import">导入备份</button></div>
-     <div class="srow wrap"><button class="btn" data-act="export-tavern-selected">导出已选酒馆画师串</button></div>
-     <p class="muted sm">酒馆格式与画谱数据备份分开：导入会保留正负面提示词和内嵌参考图；导出请先到画师串页开启多选并选中条目。</p>
+     <div class="srow wrap"><button class="btn" data-act="export-choices">导出已选画师串</button></div>
+     <p class="muted sm">JSON 与画谱数据备份分开：导入会保留正负面提示词和内嵌参考图；导出请先到画师串页开启多选并选中条目。</p>
      <div class="srow wrap"><button class="btn" data-act="reparse">重新分词全部串</button><button class="btn" data-act="reset-ai">清空 AI 分类缓存</button></div>
      ${sel('theme', '外观', [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']])}
      <p class="muted sm">本机共 ${S.entries.length} 条串、${S.vibes.length} 个 vibe、${Object.keys(S.tags).length} 个已分类的词。</p>
@@ -3659,6 +3780,14 @@ function entryEditor(e, { initialPrompt = '', initialNegative = '', createdBy=''
   drawVibes();
   $('#edTestTags',m).parentElement.insertAdjacentHTML('afterend',presetBar('shared','testTags'));
   $('#edTestOrder',m).dataset.order=st.testOrder;
+  const testPresets=$('.reuseBar[data-target="testTags"] select',m);
+  const testField=$('#edTestTags',m);
+  testField.addEventListener('input',()=>{delete testField.beforePreset});
+  testPresets.onchange=()=>{
+   if(!testPresets.value)return;
+   const original=testField.beforePreset??testField.value;
+   useWords(testPresets,false);testField.beforePreset=original;
+  };
   const composePrompt = () => { const base = $('#edP', m).value.trim(), test = $('#edTestTags', m).value.trim(); return [st.testOrder === 'base-first' ? base : test, st.testOrder === 'base-first' ? test : base].filter(Boolean).join(st.eng==='gpt'?'\n\n':', '); };
   const updateTestPreview = () => { $('#edTestPreview', m).textContent = composePrompt() || '（空）'; };
   $('#edP',m).addEventListener('input', updateTestPreview); $('#edTestTags',m).addEventListener('input', ev => { st.testTags = ev.target.value; updateTestPreview(); });
@@ -4006,7 +4135,7 @@ function quickOptions(){
   <label><input id="quickWish" type="checkbox" ${quickWish()?'checked':''}> 送回画师串时默认勾选参与许愿台</label>
   <p class="muted sm">此设置也用于本机的分享和扩展收藏。</p>
   <p><b>Android</b>　用 Chrome 安装画谱后，在 Discord 分享原图到画谱。如果只分享了消息链接，请先下载原图再选图。</p>
-  <p><b>电脑</b>　<a href="./huapu-discord.zip?v=1.0.3" download>下载扩展 v1.0.3</a>，解压后在 Chrome 或 Edge 扩展页开启开发者模式，加载解压后的文件夹。刷新 Discord，按 Alt 点击图片或右键收藏，结果会在 Discord 页面弹出。作者只提供文字时请复制配方，展示图可能没有参数。</p>
+  <p><b>电脑</b>　<a href="./huapu-discord.zip?v=1.1.0" download>下载扩展 v1.1.0</a>，解压后在 Chrome 或 Edge 扩展页开启开发者模式，加载解压后的文件夹。刷新 Discord，按 Alt 点击图片或右键收藏，弹窗确认后才会送入图库，25 秒不操作自动跳过。作者只提供文字时请复制配方，展示图可能没有参数。</p>
   <div class="m-actions"><button class="btn" data-act="close">关闭</button><button class="btn pri" id="quickPick">选择原图</button></div>`);
   $('#quickWish',m).onchange=e=>localStorage.setItem('huapu.quickWish',e.target.checked?'on':'off');
   $('#quickPick',m).onclick=()=>pickFile('image/*',true,files=>{closeModal(m);quickCollect(files)});
@@ -4647,8 +4776,7 @@ const ACT = {
   'gpt-style-delete': async () => {const sel=$('#gptStylePreset'),i=+(sel?.value??-1),p=SET.gpt.stylePresets?.[i];if(!p)return;if(!await ask('删除这个画风规范预设？',p.name,[{t:'取消',v:false},{t:'删除',v:true,cls:'danger'}]))return;SET.gpt.stylePresets.splice(i,1);saveSettings();render();toast('预设已删除');},
   'tavern-open-entry': el=>{closeModal(el.closest('.mask'));jumpToEntry(el.dataset.id)},
   'import-tavern': () => pickFile('.json,application/json',true,importTavernFiles),
-  'export-tavern-selected': () => exportTavernSelected(),
-  'export-text-only': () => exportTavernSelected(false),
+  'export-choices':exportChoices,
   'export-full': () => exportAll(true),
   'export-data': () => exportAll(false),
   import: () => pickFile('.json,application/json', false, fs => fs[0] && importLib(fs[0])),

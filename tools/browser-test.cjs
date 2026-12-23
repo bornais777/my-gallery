@@ -30,6 +30,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await ev(`S.wishIds=[];SET.wishManual='(artist:sample (alias):1.3), (artist:two:0.8)';render();aiChat=async()=>JSON.stringify({artists:'1.2::artist:sample (alias) ::, artist:two'})`);
  await p.click('[data-act=wish-mix]');await p.click('#mixRoll');
  assert.equal(await p.textContent('#mixNote'),'');assert(await p.isEnabled('#mixApply'));await p.click('#mixApply');
+ await ev("S.meta.wordPresets=[{kind:'shared',id:'sun',name:'Sun',value:'sunset'}]");
+ await p.click('[data-act=wish-editor]');
+ await p.fill('#edTestTags','lake');
+ await p.selectOption('[data-target=testTags] select','sun');
+ assert.equal(await p.inputValue('#edTestTags'),'sunset');
+ assert.match(await p.textContent('#edTestPreview'),/sunset/);
+ await p.click('[data-target=testTags] [data-act=reuse-add]');
+ assert.equal(await p.inputValue('#edTestTags'),'lake, sunset');
+ await ev("closeModal()");
  await ev("S.entries=[];S.view='home';render()");
  const bridge=require('node:fs').readFileSync('extension/worker.js','utf8').split('func:async').at(-1).split('\n }});')[0];
  const results=await ev(`(async()=>{
@@ -44,12 +53,40 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.reload();await ev('window.galleryReady');await ev("S.view='local';render()");
  await p.click('[data-shelf=original]');await p.waitForSelector('[data-approve]');
  assert.equal(await p.textContent('[data-original-count]'),'2');
+ await p.check('[data-pick-all]');assert.equal(await p.locator('[data-pick]:checked').count(),2);
+ await p.uncheck('[data-pick-all]');
  const tagged=p.locator('.reviewCard').filter({hasText:'已解析'});
  await tagged.locator('[data-approve]').click();await p.waitForFunction("S.entries.length===1&&$('[data-original-count]')?.textContent==='1'");
  assert.equal(await ev('S.entries[0].prompt'),'artist:ext');
  await p.waitForSelector('[data-pos]');await p.fill('[data-pos]','artist:hand');await p.click('[data-approve]');
  await p.waitForFunction("S.entries.length===2&&$('[data-original-count]')?.textContent===''");
  assert.equal(await ev('S.entries[1].prompt'),'artist:hand');
+ await ev(`(async()=>{
+ const raw=await new Promise(r=>document.createElement('canvas').toBlob(r));
+ await stageOriginal(await new Promise(r=>document.createElement('canvas').toBlob(r,'image/jpeg')));render()
+ })()`);
+ await p.waitForSelector('[data-pick]');await p.click('[data-clear]');await p.click('.mask:last-child [data-i="1"]');
+ await p.waitForFunction("!document.querySelector('[data-pick]')");
+ await ev("S.entries[0].negative='secret-negative';S.entries[0].note='Test & <name>';S.selected=new Set(S.entries.map(e=>e.id))");
+ for(const i of [0,1,2,3]){
+  await ev('exportChoices()');
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.click('.mask:last-child [data-format="'+i+'"]')]);
+  if(i<2){
+   const json=require('node:fs').readFileSync(await dl.path(),'utf8');
+   const items=JSON.parse(json);assert.equal(items.length,2);assert.equal(!!items[0].referenceImage,i===0);
+   await p.evaluate(txt=>importTavernFiles([new File([txt],'demo.json')]),json);
+   assert.equal(await p.locator('.mask:last-child .tavern-review').count(),2);await ev('closeModal()');
+  }else{
+   const zip=await require('jszip').loadAsync(require('node:fs').readFileSync(await dl.path()),{checkCRC32:true});
+   const doc=await zip.file('word/document.xml').async('string');
+   assert.equal(doc.includes('secret-negative'),i===3);
+   assert.equal(doc.includes('artist:ext'),i===3);
+   assert.equal(zip.file(/^word\/media\//).length,2);
+   if(process.env.WORD_CHECK)await dl.saveAs(process.env.WORD_CHECK+i+'.docx');
+  }
+ }
+ await ev('S.selected.clear()');
+
  await ev("Promise.all(S.entries.map(e=>DB.del('entries',e.id)))");await ev("S.entries=[];SET.text.key='';S.createdOnly=false");
 
  await ev("S.view='library';render()");
@@ -92,6 +129,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.fill('#tuneMsg','测试');await p.press('#tuneMsg','Enter');await p.click('[data-tune=roll]');await p.waitForFunction('desk.chat.at(-1)?.text==="test4"');assert.equal(await ev('desk.chat.length'),2);
  await ev("hideTune();S.view='library';render();GH.ok=()=>true;GH.getJSON=async()=>({data:{items:[{prompt:'artist:PrivateMock'}]}});openAiInbox()");
  await p.click('#aiPull');await p.waitForFunction("S.meta.aiInbox.length===4");
+ const panel=await browser.newPage();
+ panel.setDefaultTimeout(3000);
+ await panel.evaluate(()=>{
+  window.chrome.runtime={onMessage:{addListener(fn){window.onPreview=fn}}};
+  const attach=Element.prototype.attachShadow;
+  Element.prototype.attachShadow=function(){return attach.call(this,{mode:'open'})};
+ });
+ for(const path of ['extension/meta.js','extension/click.js'])await panel.addScriptTag({path});
+ const data=await ev("(async()=>blobToB64(await writePNGText(await new Promise(r=>document.createElement('canvas').toBlob(r)),{Description:'artist:sample'})))()");
+ for(const save of [false,true]){
+  await panel.evaluate(data=>{window.decision=new Promise(reply=>window.onPreview({type:'huapu-preview',mime:'image/png',data},{},reply))},data);
+  await panel.getByText('artist:sample').waitFor();
+  await panel.getByText(save?'收进图库':'跳过',{exact:true}).click();
+  assert.equal(await panel.evaluate(async()=>(await window.decision).save),save);
+ }
  assert.equal(errors.length,0);console.log('PASS');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

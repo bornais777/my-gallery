@@ -50,7 +50,12 @@ async function collect(src,id){
  const bytes=new Uint8Array(await blob.arrayBuffer());
  let data='';
  for(let i=0;i<bytes.length;i+=24576)data+=btoa(String.fromCharCode(...bytes.subarray(i,i+24576)));
- await status(id,'…','已取得原图，正在等待画谱解析…');
+ const choice=await chrome.tabs.sendMessage(id,{type:'huapu-preview',data,mime:blob.type}).catch(()=>null);
+ if(choice?.save!==true){
+  if(!choice)return status(id,'!','请刷新 Discord 后重试，未送入画谱');
+  return status(id,'','已跳过');
+ }
+ await status(id,'…','正在送入画谱待审…');
  const tab=await galleryTab();
  for(let n=0;n<100;n++){
   const t=await chrome.tabs.get(tab.id);
